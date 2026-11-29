@@ -91,7 +91,7 @@ the reason shown, unless ``USLIB_SEC_FULL=1`` is set.  They are never dropped: o
 the CI matrix sets it, so every CI run runs the full grid, and
 ``USLIB_SEC_FULL=1 python -m pytest -m sec_full tests/test_whole_life_us_sec.py`` runs
 them alone.  The compiled comparison on the splice grid follows the same split through
-the splice's fixture, and carries no ``sec_full`` marker, since the cython job fails a
+the splice's fixture, and carries no ``sec_full`` marker, since the cython_us job fails a
 compile test that skips.  Memory is the other cost: a projected point holds about 40 MB of
 cached values and their dependency graph, so a row read once, a splice case's or a point
 of a temporary copy, is released as soon as it has been read (``_release``), and the
@@ -3495,8 +3495,9 @@ def test_the_runner_sums_the_block_as_groupby_does(sec_model):
     assert not np.array_equal(plain, want)
 
 
-# run_sec.py run as though it sat at /m/products/whole_life, a copy too shallow to have a
-# repository above it: the source compiled under that name, so that its own __file__ is it.
+# run_sec.py run as though it sat at /m/products/whole_life, in a products/ folder whose
+# parent carries no build tool: the source compiled under that name, so that its own
+# __file__ is it.
 SHALLOW_RUN = """\
 import sys
 source = open(sys.argv[1], encoding="utf-8").read()
@@ -3506,15 +3507,17 @@ exec(compile(source, where, "exec"), {"__name__": "__main__", "__file__": where}
 """
 
 
-def test_run_sec_says_a_copy_without_the_repository_cannot_build(tmp_path):
-    """``run_sec.py --cython`` outside the repository stops, saying it cannot build.
+def test_run_sec_says_a_product_outside_a_library_cannot_build(tmp_path):
+    """``run_sec.py --cython`` stops, saying it cannot build, outside a library.
 
-    ``--cython`` builds with the repository's ``tools/build_sec_cy.py``, which a
-    ``lifelib.create()`` copy does not carry, wherever the copy is: beside a copy of the
-    model and its inputs, and at a path too shallow to hold a repository above the product
-    at all.  Each must exit nonzero having printed nothing, and say why.  Neither needs
-    modelx-cython, since neither gets as far as building, so this runs wherever the module
-    does, on Windows and macOS among them.
+    ``--cython`` builds with the ``build_sec_cy.py`` the library carries at its root,
+    beside ``products/``, so that lifelib and every ``lifelib.create()`` copy of the
+    library build as the source repository does.  A product directory taken out of its
+    library has no tool above it, wherever it is put: beside a copy of the model and its
+    inputs, and in a ``products/`` folder whose parent carries no tool.  Each must exit
+    nonzero having printed nothing, and say why.  Neither needs modelx-cython, since
+    neither gets as far as building, so this runs wherever the module does, on Windows and
+    macOS among them.
     """
     runner = model_path(SEC).parent / "run_sec.py"
     copy = _sec_inputs(tmp_path / "copy", _committed()).parent / "run_sec.py"
@@ -3525,8 +3528,7 @@ def test_run_sec_says_a_copy_without_the_repository_cannot_build(tmp_path):
         done = _run_sec(*args, check=False)
         stderr = done.stderr.decode(errors="replace")
         assert done.returncode != 0 and done.stdout == b"", stderr
-        assert "a lifelib.create() copy carries no tools/, so it cannot build" in stderr, (
-            stderr)
+        assert "is in no library that carries one, so it cannot build" in stderr, stderr
 
 
 def test_the_sample_raises_the_recursion_limit_its_comment_derives():
@@ -5083,7 +5085,7 @@ FINGERPRINT = {
 #
 # These compile the model, once a session, into a temporary directory (conftest.sec_build),
 # and run the compiled package in a child process only.  They skip without modelx-cython or
-# a C compiler, and the cython CI job, which sets USLIB_REQUIRE_CYTHON=1, fails a skip.
+# a C compiler, and the cython_us CI job, which sets USLIB_REQUIRE_CYTHON=1, fails a skip.
 # test_compiled_conventions.py checks the compiled model's types, its caches and its
 # release, and compares it with modelx on the committed points; these hold what is
 # WholeLife's own: the comparison on the splice grid, at the contract's extremes and where
@@ -5121,7 +5123,7 @@ def test_the_compiled_model_computes_what_modelx_computes_on_the_splice_grid(spl
     that ship off and the dividend on the paid-up additions switched on
     (:data:`SPLICED_REFS`).  The grid is the one this run's ``spliced`` selects, the core
     by default and the full grid under ``USLIB_SEC_FULL=1``, and the test carries no
-    ``sec_full`` mark, since a skipped compile test fails the cython job.  The grid's SEC
+    ``sec_full`` mark, since a skipped compile test fails the cython_us job.  The grid's SEC
     table goes beside the build :data:`C4_CHUNK` rows at a time; modelx sweeps every row
     fully, and the compiled model must agree at every argument modelx caches, identically
     on x86-64 and to 1e-12 relative elsewhere, with every raise and every ``Data`` array

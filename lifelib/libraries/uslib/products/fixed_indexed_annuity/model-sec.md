@@ -32,8 +32,8 @@ python products/fixed_indexed_annuity/run_sec.py 14 --cython  # point 14, compil
 ```
 
 `--cython` runs the compiled model and prints the same lines. The runner builds it beside
-the model with the repository's `tools/build_sec_cy.py` the first time, in about three and
-a half minutes, and again whenever the model, `sample_sec.py`, `spec_sec.py` or the tool is
+the model with the library's own `build_sec_cy.py` the first time, in about three and a
+half minutes, and again whenever the model, `sample_sec.py`, `spec_sec.py` or the tool is
 newer than the build, and says so on stderr. `--build DIR` runs a build made elsewhere
 instead (*The compiled model*, below). Nothing a build leaves is committed, and
 `.gitignore` covers it.
@@ -798,11 +798,12 @@ annuities inherit* sets out; where it departs, this section says so.
 
 ### Building it
 
-In the source repository:
+The library carries the tool at its root, so a model builds wherever the library is: in the
+source repository, in lifelib or in a `lifelib.create()` copy. From the library's folder:
 
 ```bash
-python tools/build_sec_cy.py fixed_indexed_annuity                   # in place
-python tools/build_sec_cy.py fixed_indexed_annuity --out /tmp/fia    # elsewhere
+python build_sec_cy.py fixed_indexed_annuity                   # in place
+python build_sec_cy.py fixed_indexed_annuity --out /tmp/fia    # elsewhere
 ```
 
 The tool exports the model to `FIA_US_SEC_nomx/`, the Python package modelx's `export`
@@ -828,15 +829,16 @@ label, and `Projection.expense_maint` set to 60 once `Projection[1]` has compute
 compute 6,005.00. Set every Reference on a model just imported, before anything is
 computed, where modelx would recompute; a test holds the compiled model to this.
 
-A build takes about three and a half minutes with gcc, 204 s here under load, and needs a
-C compiler, which is why `requirements.txt` leaves modelx-cython out:
-`pip install -r requirements-cython.txt`. `run_sec.py --cython` builds in place when it
-finds no build, or one older than the model, the sample, the spec or the tool, and
-`--build DIR` runs a build made with `--out DIR`. Nothing a build writes is committed. All
-of it derives from committed files, and an extension module is built for one operating
-system, processor and Python (`_mx_classes.cpython-313-x86_64-linux-gnu.so` here); in
-place, `.gitignore` covers all of it. A `lifelib.create()` copy of the library carries no
-`tools/`, so it cannot build, and `run_sec.py --cython` says so.
+A build takes about three and a half minutes with gcc, 204 s here under load, and needs
+modelx-cython, which needs a C compiler, so the models do not require it:
+`pip install modelx-cython`, or `pip install -r requirements-cython.txt` in the source
+repository, which pins the release the compile tests run. `run_sec.py --cython` builds in
+place when it finds no build, or one older than the model, the sample, the spec or the
+tool, and `--build DIR` runs a build made with `--out DIR`. Nothing a build writes is
+committed. All of it derives from committed files, and an extension module is built for one
+operating system, processor and Python (`_mx_classes.cpython-313-x86_64-linux-gnu.so`
+here); in place, `.gitignore` covers all of it. The tool is the library's own, so lifelib
+and a `lifelib.create()` copy build as the source repository does.
 
 ### What compiling changed, and why
 
@@ -1095,21 +1097,22 @@ it.
 
 ### Two compiler directives
 
-`tools/build_sec_cy.py` marks the module mx2cy translates `# cython: infer_types=True,
-cpow=True`, and compiles it with `-ffp-contract=off` on every platform but Windows, as
-`Term_US_SEC`'s *Two compiler directives* sets out, with what each costs and what it was
-measured to change there. Here `cpow` reaches six powers in six cells: the monthly rates of
-both decrements, `1 − (1 − q)^(1/12)` in `mort_rate_mth` and `lapse_rate_mth`; the fixed
-account's and the floor's monthly accruals, `(1 + i)^(1/12)` in `fixed_interest_pp` and
-`mgsv_pp`; the MVA, `[(1 + i0)/(1 + it)]^(n/12)` in `mva_rate`; and expense inflation,
-`(1 + r)^(t/12)` in `inflation_factor`. Without `cpow` a compiler with C99's complex
-numbers, gcc among them, computes a power of two doubles as a complex power, which can
-differ from Python's float power in its last bits. With both directives and the flag every
-compiled value agrees with modelx's bit for bit, and the compile tests hold each, by the
-module's first line, by the compiler's command lines and, on x86-64, by the comparison
-itself. On the same platforms the tool adds `-Werror=incompatible-pointer-types`, so that
-gcc before 14, which only warns of a pointer of the wrong type, fails the build as gcc 14
-does: the error two cache widths give (*The sample and the spec*, above).
+The library's `build_sec_cy.py` marks the module mx2cy translates
+`# cython: infer_types=True, cpow=True`, and compiles it with `-ffp-contract=off` on every
+platform but Windows, as `Term_US_SEC`'s *Two compiler directives* sets out, with what each
+costs and what it was measured to change there. Here `cpow` reaches six powers in six
+cells: the monthly rates of both decrements, `1 − (1 − q)^(1/12)` in `mort_rate_mth` and
+`lapse_rate_mth`; the fixed account's and the floor's monthly accruals, `(1 + i)^(1/12)` in
+`fixed_interest_pp` and `mgsv_pp`; the MVA, `[(1 + i0)/(1 + it)]^(n/12)` in `mva_rate`; and
+expense inflation, `(1 + r)^(t/12)` in `inflation_factor`. Without `cpow` a compiler with
+C99's complex numbers, gcc among them, computes a power of two doubles as a complex power,
+which can differ from Python's float power in its last bits. With both directives and the
+flag every compiled value agrees with modelx's bit for bit, and the compile tests hold
+each, by the module's first line, by the compiler's command lines and, on x86-64, by the
+comparison itself. On the same platforms the tool adds
+`-Werror=incompatible-pointer-types`, so that gcc before 14, which only warns of a pointer
+of the wrong type, fails the build as gcc 14 does: the error two cache widths give (*The
+sample and the spec*, above).
 
 A power of a negative base is where the two engines would part: Python gives a complex
 number, or raises, and `cpow`'s C power NaN. The base of each power is held at 0 or more:
@@ -1148,7 +1151,7 @@ and not 236, 242 to 247 bytes a level. A test runs `net_cf`, the residual and `p
 cold, at the valuation date and 120 months on, in a thread of 1 MiB, the stack Windows gives
 a program's main thread unless the program is linked for more, and again on the main thread,
 which is where `run_sec.py --cython` runs. MSVC's frames may be larger than gcc's, and the
-`cython` CI job, which runs the test on Windows too, is the check on them: the test first
+`cython_us` CI job, which runs the test on Windows too, is the check on them: the test first
 runs the call at seven stacks, from 256 KiB to 2 MiB, and reports the smallest it ran on, so
 a first run there measures MSVC's need. Until it has, the need is an estimate: at the 325 to
 433 bytes a level MSVC took on `WholeLife_US_SEC`'s chain, 998 levels need about 317 to 422
@@ -1519,12 +1522,12 @@ fastest of five rounds of 1,000.
   prints what `run_sec.py` prints, and refuses a `--build` directory that holds no build.
   Every case of more than four points, the committed points' among them, is compared four
   points at a time (`C4_CHUNK`), each its own case, so that a run holds one chunk's sweep.
-  They are marked `cython`, and they skip without the toolchain, but in the `cython` CI job,
-  which installs it on Linux and on Windows, one leg a product, a skip fails, whatever made
-  it.
+  They are marked `cython`, and they skip without the toolchain, but in the `cython_us` CI
+  job, which installs it on Linux and on Windows, one leg a product, a skip fails, whatever
+  made it.
 
 Measured here under load, the module's default run takes about 8 minutes without the
-compile tests, and the compile tests on their own, the build included, as the `cython`
+compile tests, and the compile tests on their own, the build included, as the `cython_us`
 job's leg for this product runs them, about 18 minutes, of which the build and C3 take
 3½.
 

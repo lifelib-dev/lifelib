@@ -11,8 +11,8 @@ suite ships inside the library, and a copy made by ``lifelib.create()`` carries 
 but no configuration from above it.  The marker is what ``pytest -m cython`` selects the
 compile tests by (USLIB-SEC-PLAN.md D13), and registering it keeps them free of pytest's
 unknown-mark warning.  The tests themselves skip when modelx-cython or a C compiler is
-absent, so a bare ``pytest`` stays green on a machine that has neither.  The ``cython`` CI
-job, which installs both, sets ``USLIB_REQUIRE_CYTHON=1``, and there such a skip fails.
+absent, so a bare ``pytest`` stays green on a machine that has neither.  The ``cython_us``
+CI job, which installs both, sets ``USLIB_REQUIRE_CYTHON=1``, and there such a skip fails.
 That job runs one shard of the compile tests to a leg, named by ``USLIB_CYTHON_SHARD``:
 ``toolchain``, or the product directory of an SEC model at stage ``"EC"``, whose shard
 holds its product module's compile tests and its cases of ``test_compiled_conventions.py``,
@@ -23,8 +23,8 @@ shard that selects none under ``USLIB_REQUIRE_CYTHON=1``.  Unset, it deselects n
 The ``sec_full`` marker is registered here for the same reason.  It marks the cases of an
 SEC model's full splice grid beyond the core that runs by default, which skip, with the
 reason shown, unless ``USLIB_SEC_FULL=1`` is set (USLIB-SEC-PLAN.md K6), and
-``pytest -m sec_full`` selects them.  CI's ``sec`` job sets it on its Linux legs, one
-module to a leg, so they run in every CI run, and the ``cython`` job on its Linux leg,
+``pytest -m sec_full`` selects them.  CI's ``sec_us`` job sets it on its Linux legs, one
+module to a leg, so they run in every CI run, and the ``cython_us`` job on its Linux leg,
 where the compiled grids run at full size.
 
 The ``docutils`` marker is registered here for the same reason.  It marks the tests that
@@ -115,7 +115,8 @@ def pytest_collection_modifyitems(config, items):
         config.hook.pytest_deselected(items=dropped)
         items[:] = kept
     if (os.environ.get("USLIB_REQUIRE_CYTHON") == "1"
-            and not any(item.get_closest_marker("cython") is not None for item in kept)):
+            and not any(item.get_closest_marker("cython") is not None
+                        and item.path.resolve().parent == here for item in kept)):
         raise pytest.UsageError(f"USLIB_REQUIRE_CYTHON=1, and USLIB_CYTHON_SHARD={shard!r} "
                                 f"selects no compile test")
 
@@ -132,7 +133,7 @@ def pytest_runtest_makereport(item, call):
     ``sec_support.require_cython`` fails a compile test that finds the toolchain missing,
     but a test can skip before its body runs: one parametrized over the SEC models at
     stage ``"EC"`` skips, "got empty parameter set", when the registry holds none.  In the
-    ``cython`` CI job any such skip is a green run that compiled nothing (D13), so it is
+    ``cython_us`` CI job any such skip is a green run that compiled nothing (D13), so it is
     turned into a failure here, whatever skipped it.  A docstring parse test skips where
     docutils is absent, and on the CI leg that installs docutils such a skip is a green
     run that parsed nothing, so it fails there the same way.

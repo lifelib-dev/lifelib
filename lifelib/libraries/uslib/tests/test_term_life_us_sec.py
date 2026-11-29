@@ -1861,8 +1861,9 @@ def test_run_sec_prints_a_point_and_the_block(sec_model):
     assert block.head(12).round(2).to_string() in out
 
 
-# run_sec.py run as though it sat at /m/products/term_life, a copy too shallow to have a
-# repository above it: the source compiled under that name, so that its own __file__ is it.
+# run_sec.py run as though it sat at /m/products/term_life, in a products/ folder whose
+# parent carries no build tool: the source compiled under that name, so that its own
+# __file__ is it.
 SHALLOW_RUN = """\
 import sys
 source = open(sys.argv[1], encoding="utf-8").read()
@@ -1872,15 +1873,17 @@ exec(compile(source, where, "exec"), {"__name__": "__main__", "__file__": where}
 """
 
 
-def test_run_sec_says_a_copy_without_the_repository_cannot_build(tmp_path):
-    """``run_sec.py --cython`` outside the repository stops, saying it cannot build.
+def test_run_sec_says_a_product_outside_a_library_cannot_build(tmp_path):
+    """``run_sec.py --cython`` stops, saying it cannot build, outside a library.
 
-    ``--cython`` builds with the repository's ``tools/build_sec_cy.py``, which a
-    ``lifelib.create()`` copy does not carry, wherever the copy is: beside a copy of the
-    model and its inputs, and at a path too shallow to hold a repository above the product
-    at all, which once raised ``IndexError`` where the runner looked for the tool.  Each
-    must exit nonzero having printed nothing, and say why.  Neither needs modelx-cython,
-    since neither gets as far as building.
+    ``--cython`` builds with the ``build_sec_cy.py`` the library carries at its root,
+    beside ``products/``, so that lifelib and every ``lifelib.create()`` copy of the
+    library build as the source repository does.  A product directory taken out of its
+    library has no tool above it, wherever it is put: beside a copy of the model and its
+    inputs, and in a ``products/`` folder whose parent carries no tool, the path at which
+    the runner, when it looked for the tool in the repository, once raised ``IndexError``.
+    Each must exit nonzero having printed nothing, and say why.  Neither needs
+    modelx-cython, since neither gets as far as building.
     """
     runner = model_path(SEC).parent / "run_sec.py"
     copy = _sec_inputs(tmp_path / "copy", _committed()).parent / "run_sec.py"
@@ -1891,8 +1894,7 @@ def test_run_sec_says_a_copy_without_the_repository_cannot_build(tmp_path):
         done = _run_sec(*args, check=False)
         stderr = done.stderr.decode(errors="replace")
         assert done.returncode != 0 and done.stdout == b"", stderr
-        assert "a lifelib.create() copy carries no tools/, so it cannot build" in stderr, (
-            stderr)
+        assert "is in no library that carries one, so it cannot build" in stderr, stderr
 
 
 def _docs(model):
@@ -2416,7 +2418,7 @@ FINGERPRINT = {
 #
 # These compile the model, once a session, into a temporary directory (conftest.sec_build),
 # and run the compiled package in a child process only.  They skip without modelx-cython or
-# a C compiler, and the cython CI job, which sets USLIB_REQUIRE_CYTHON=1, fails a skip.
+# a C compiler, and the cython_us CI job, which sets USLIB_REQUIRE_CYTHON=1, fails a skip.
 # test_compiled_conventions.py checks the compiled model's types, its caches and its
 # release, and compares it with modelx on the committed points; these hold what is Term's
 # own: the comparison on the splice grid, at the contract's extremes and where the cap on
