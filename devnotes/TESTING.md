@@ -136,10 +136,16 @@ The project uses GitHub Actions for CI/CD:
 
 - **Tests**: Run on every push and pull request
 - **Python versions**: 3.10, 3.11, 3.12, 3.13, 3.14
-- **uslib `_US_SEC` test modules**: run in their own `sec` job on Python 3.13 only, as
-  in lifelib-products, and skipped by the main matrix (`--ignore-glob='*test_*_us_sec.py'`).
-  Their bit-for-bit checks against the S models hold only on that interpreter, so run them
+- **uslib `_US_SEC` and uklib `_UK_SEC` test modules**: run in their own `sec` job on
+  Python 3.13 only, one library to a leg, as in lifelib-products, and skipped by the main
+  matrix (`--ignore-glob='*test_*_us_sec.py' --ignore-glob='*test_*_uk_sec.py'`). Their
+  bit-for-bit checks against the S models hold only on that interpreter, so run them
   locally under 3.13 too.
+- **uklib's tests of a sum's bits**: the main matrix's Python 3.11 leg on Ubuntu also runs,
+  by node id, the uklib SEC tests that skip their last-bit checks where `sum()` adds floats
+  left to right, so that the skip is exercised somewhere. uklib's
+  `test_compiled_conventions_uk.py` reads the workflow and fails until that step lists
+  exactly those tests.
 - **Operating systems**: Ubuntu, Windows, macOS
 - **Coverage**: Uploaded to Codecov for Python 3.11 on Ubuntu
 
