@@ -28,6 +28,17 @@ coverage.xml
 # lifelib files
 *.mx
 
+# What a model's export and a compiled build leave beside the model: mx.export_model's
+# <Model>_nomx/ package and what modelx-cython compiles from it, and the setup.py mx2cy
+# writes when uslib's or uklib's build_sec_cy.py builds an _SEC model in place, in its
+# product directory (build/ and *.so are ignored above). The setup.py rule is anchored to
+# the product directories, because a setup.py anywhere else can be source: lifelib's own
+# is, at the root.
+*_nomx/
+*_nomx_cy/
+*.pyd
+lifelib/libraries/*/products/*/setup.py
+
 # Sphinx auto-generated dirs
 generated*/
 
