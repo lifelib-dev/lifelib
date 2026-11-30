@@ -35,11 +35,10 @@ python products/guaranteed_ul/run_sec.py 5 --cython # point 5 on the compiled mo
 ```
 
 `--cython` runs the compiled model and prints the same lines. The runner builds it beside
-the model with the repository's `tools/build_sec_cy.py` the first time, in about two
-minutes, and again whenever the model, `sample_sec.py`, `spec_sec.py` or the tool is newer
-than the build, and says so on stderr. `--build DIR` runs a build made elsewhere instead
-(*The compiled model*, below). Nothing a build leaves is committed, and `.gitignore` covers
-it.
+the model with the library's own `build_sec_cy.py` the first time, in about two minutes,
+and again whenever the model, `sample_sec.py`, `spec_sec.py` or the tool is newer than the
+build, and says so on stderr. `--build DIR` runs a build made elsewhere instead (*The
+compiled model*, below). Nothing a build leaves is committed, and `.gitignore` covers it.
 
 The first prints, as rows `t = 0 … 11`, the cash flows, the two account values, the
 guarantee diagnostics and the counts behind them for point 1, the technical notes'
@@ -740,11 +739,12 @@ on x86-64, and to 1e-12 relative elsewhere, where no run has shown it yet.
 
 ### Building it
 
-In the source repository:
+The library carries the tool at its root, so a model builds wherever the library is: in the
+source repository, in lifelib or in a `lifelib.create()` copy. From the library's folder:
 
 ```bash
-python tools/build_sec_cy.py guaranteed_ul                   # in place, beside the model
-python tools/build_sec_cy.py guaranteed_ul --out /tmp/ulsg    # elsewhere, with the CSVs
+python build_sec_cy.py guaranteed_ul                   # in place, beside the model
+python build_sec_cy.py guaranteed_ul --out /tmp/ulsg    # elsewhere, with the CSVs
 ```
 
 The tool exports the model to `ULSG_US_SEC_nomx/`, the Python package modelx's `export`
@@ -769,15 +769,16 @@ keep theirs for good. So `Projection.idx = 4` after `Projection.result_cf()` lea
 `expenses(12)` leaves it at 4.2441, where modelx recomputes 4.1580. Set every Reference on
 a model just imported, before anything is computed, where modelx would recompute.
 
-A build takes about two minutes with gcc, 129 s here under load, and needs a C compiler,
-which is why `requirements.txt` leaves modelx-cython out:
-`pip install -r requirements-cython.txt`. `run_sec.py --cython` builds in place when it
-finds no build, or one older than the model, the sample, the spec or the tool, and
-`--build DIR` runs a build made with `--out DIR`. Nothing a build writes is committed. All
-of it derives from committed files, and an extension module is built for one operating
-system, processor and Python (`_mx_classes.cpython-313-x86_64-linux-gnu.so` here); in
-place, `.gitignore` covers all of it. A `lifelib.create()` copy of the library carries no
-`tools/`, so it cannot build, and `run_sec.py --cython` says so.
+A build takes about two minutes with gcc, 129 s here under load, and needs modelx-cython,
+which needs a C compiler, so the models do not require it: `pip install modelx-cython`, or
+`pip install -r requirements-cython.txt` in the source repository, which pins the release
+the compile tests run. `run_sec.py --cython` builds in place when it finds no build, or one
+older than the model, the sample, the spec or the tool, and `--build DIR` runs a build made
+with `--out DIR`. Nothing a build writes is committed. All of it derives from committed
+files, and an extension module is built for one operating system, processor and Python
+(`_mx_classes.cpython-313-x86_64-linux-gnu.so` here); in place, `.gitignore` covers all of
+it. The tool is the library's own, so lifelib and a `lifelib.create()` copy build as the
+source repository does.
 
 ### What compiling changed, and why
 
@@ -980,19 +981,19 @@ an issue age of 18 is the contract's, which an extended scale reaches.
 
 ### Two compiler directives
 
-`tools/build_sec_cy.py` marks the module mx2cy translates `# cython: infer_types=True,
-cpow=True`, and compiles it with `-ffp-contract=off` on every platform but Windows, as
-`Term_US_SEC`'s *Two compiler directives* sets out, with what each costs and what it
-was measured to change there. Here `cpow` reaches eight powers: the monthly rates of both
-decrements, `1 − (1 − q)^(1/12)` in `mort_rate_mth` and `lapse_rate_mth`, the monthly
-credited, guaranteed, shadow, loan and loan-credit rates, `(1 + i)^(1/12) − 1` in
-`inv_return_mth`, `guar_rate_mth`, `sg_rate_mth`, `loan_rate_mth` and `loan_cr_rate_mth`,
-and expense inflation, `(1 + r)^(t // 12)` in `inflation_factor`. Without `cpow` a
-compiler with C99's complex numbers, gcc among them, computes a power of two doubles as a
-complex power, which can differ from Python's float power in its last bits. With both
-directives and the flag every compiled value agrees with modelx's bit for bit, and the
-compile tests hold each, by the module's first line, by the compiler's command lines and,
-on x86-64, by the comparison itself. On the same platforms the tool adds
+The library's `build_sec_cy.py` marks the module mx2cy translates
+`# cython: infer_types=True, cpow=True`, and compiles it with `-ffp-contract=off` on every
+platform but Windows, as `Term_US_SEC`'s *Two compiler directives* sets out, with what each
+costs and what it was measured to change there. Here `cpow` reaches eight powers: the
+monthly rates of both decrements, `1 − (1 − q)^(1/12)` in `mort_rate_mth` and
+`lapse_rate_mth`, the monthly credited, guaranteed, shadow, loan and loan-credit rates,
+`(1 + i)^(1/12) − 1` in `inv_return_mth`, `guar_rate_mth`, `sg_rate_mth`, `loan_rate_mth`
+and `loan_cr_rate_mth`, and expense inflation, `(1 + r)^(t // 12)` in `inflation_factor`.
+Without `cpow` a compiler with C99's complex numbers, gcc among them, computes a power of
+two doubles as a complex power, which can differ from Python's float power in its last
+bits. With both directives and the flag every compiled value agrees with modelx's bit for
+bit, and the compile tests hold each, by the module's first line, by the compiler's command
+lines and, on x86-64, by the comparison itself. On the same platforms the tool adds
 `-Werror=incompatible-pointer-types`, so that gcc before 14, which only warns of a pointer
 of the wrong type, fails the build as gcc 14 does: the error two cache widths give (*The
 sample and the spec*, above).
@@ -1022,7 +1023,7 @@ modelx (*Counts and timings*, above), and compiled with gcc it runs on a thread 
 of stack and not of 288, 235 to 262 bytes a level. A test runs it in a thread of 1 MiB,
 the stack Windows gives a program's main thread unless the program is linked for more,
 and again on the main thread, which is where `run_sec.py --cython` runs. MSVC's frames may
-be larger than gcc's, and the `cython` CI job, which runs the test on Windows too, is the
+be larger than gcc's, and the `cython_us` CI job, which runs the test on Windows too, is the
 check on them: the test first runs the call at seven stacks, from 256 KiB to 2 MiB, and
 reports the smallest it ran on, so a first run there measures MSVC's need. Until then it
 is an estimate: at `WholeLife_US_SEC`'s 325 to 433 bytes a level it would be about 400 to
@@ -1035,7 +1036,7 @@ reports and the three checks, which run in ascending `t`, need 58 once the packa
 imported and 128 with its import, as the sample runs them, so `sample_sec.py` sets 11,000,
 four times the first rounded up to the thousand, and a test holds it to that derivation.
 
-**On Windows**, which no run here has reached, the `cython` CI job's Windows leg is the
+**On Windows**, which no run here has reached, the `cython_us` CI job's Windows leg is the
 check, and five things are particular to it. The stack, above, is MSVC's to measure. The
 claims total is exact only where the compiler neither folds `0.0 + x` away nor fuses an
 addition with a multiplication: gcc is held to that by `-ffp-contract=off`, and MSVC's
@@ -1449,7 +1450,7 @@ one to compare.
   `run_sec.py --cython` prints what `run_sec.py` prints, and refuses a directory with no
   build. Under load, with the build reused, the grid took 74 s on the core grid, the
   refusals 140 s, the cap's 29 s, the labels' 21 s and the extremes' 14 s. They are marked
-  `cython`, and they skip without the toolchain, but in the `cython` CI job, which
+  `cython`, and they skip without the toolchain, but in the `cython_us` CI job, which
   installs it on Linux and on Windows, one leg a product, a skip fails, whatever made it.
 
 ```bash

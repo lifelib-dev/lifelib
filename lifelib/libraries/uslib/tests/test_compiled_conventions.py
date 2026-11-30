@@ -28,6 +28,10 @@ moves it there, Term_US_SEC first (M14):
   (F5, K2).
 * The block's sum: ``run_sec.py``'s running sum is ``groupby``'s, bit for bit, on the
   committed points' frames, run in modelx, with or without a compiler.
+* The build tool: each runner and each ``model-sec.md`` build with the library's own
+  ``build_sec_cy.py``, at its root, where lifelib and every ``lifelib.create()`` copy have
+  it too, and the tool names the modelx-cython ``requirements-cython.txt`` pins.  Read
+  statically.
 
 The allowlist of cells that stay Python is R17's, :func:`sec_support.reporting_cells`:
 ``model_point``, the ``result_*`` reports, the ``check_*`` checks, and the label accessors
@@ -37,20 +41,25 @@ still calls, R16's ``round`` of a projected amount, is admitted in that cell alo
 registry entry's ``"python_calls"``, which C3 and C5 read.  C3, C4 and the release are
 marked ``cython``.  They compile each model once a session, into a temporary directory
 (``conftest.sec_build``), never into the tree (D12), and run the compiled package in child
-processes only.  Without modelx-cython or a C compiler they skip, and the ``cython`` CI job,
-which sets ``USLIB_REQUIRE_CYTHON=1``, fails a skip (D13).  Each product module adds what
-is its own: C4 on its splice grid and at its contract's extremes, its compiled refusals,
-its deepest cold call on a 1 MiB stack, and its runner compiled.
+processes only.  Without modelx-cython or a C compiler they skip, and the ``cython_us`` CI
+job, which sets ``USLIB_REQUIRE_CYTHON=1``, fails a skip (D13).  Each product module adds
+what is its own: C4 on its splice grid and at its contract's extremes, its compiled
+refusals, its deepest cold call on a 1 MiB stack, and its runner compiled.
 
-The ``cython`` CI job runs these with the product module's in the model's own leg, one
+The ``cython_us`` CI job runs these with the product module's in the model's own leg, one
 shard to a leg (``sec_support.cython_shards``), and
 :func:`test_the_cython_job_runs_every_shard`, which needs no compiler, holds the job's
-matrix to the registry, so that no model at stage ``"EC"`` is left out of it.
+matrix to the registry, so that no model at stage ``"EC"`` is left out of it.  Three more
+read the workflow the same way, each for a job that could otherwise go green and prove
+nothing: the ``cython_us`` job fails a skip and collects uslib's suite alone, the ``test``
+job runs ``tools/check_sec_harness.py``, and the ``sec_us`` job runs every SEC model's
+module, which the ``test`` job leaves out.
 """
 import ast
 import builtins
 import itertools
 import re
+import shlex
 import textwrap
 import types
 
@@ -444,7 +453,7 @@ def test_a_block_run_releases_each_compiled_point(name, sec_build, tmp_path):
     assert not found, f"{name}: " + "\n  ".join(found)
 
 
-# The workflow that runs the cython job, in the repository that holds this library.
+# The workflow that runs the cython_us job, in the repository that holds this library.
 WORKFLOW = LIB.parents[2] / ".github" / "workflows" / "tests.yml"
 
 
@@ -480,8 +489,63 @@ def _matrix_list(job, key):
     return None
 
 
+@pytest.mark.parametrize("sec_name", EC_MODELS)
+def test_the_runner_and_its_page_build_with_the_library_s_own_tool(sec_name):
+    """``run_sec.py --cython`` builds with the library's own ``build_sec_cy.py``, and the
+    product's ``model-sec.md`` builds with it too (lifelib-dev/lifelib issue 195).
+
+    The tool sits at the library's root, beside ``products/``, so that it goes wherever the
+    library goes.  While it lived in the source repository's ``tools/``, which lifelib
+    does not take, every runner looked for it there and every page built with it there,
+    and in lifelib neither could build.  So the runner's ``_tool`` is read from its source,
+    which runs the model when imported, and run on the product directory: it must give the
+    library's tool, which must be there.  And the page must build with that tool, from the
+    library's folder, ``python build_sec_cy.py <product>``, and name no ``tools/`` copy of
+    it.  Read statically, so it runs in every suite, with or without a compiler.
+    """
+    product = model_path(sec_name).parent
+    tree = ast.parse((product / "run_sec.py").read_text(encoding="utf-8"))
+    found = [node for node in tree.body
+             if isinstance(node, ast.FunctionDef) and node.name == "_tool"]
+    assert len(found) == 1, f"{sec_name}'s run_sec.py defines _tool {len(found)} times"
+    space = {"HERE": product}
+    exec(compile(ast.Module(found, []), "run_sec.py", "exec"), space)
+    tool = space["_tool"]()
+    assert tool == LIB / "build_sec_cy.py" and tool.is_file(), (sec_name, tool)
+    page = (product / "model-sec.md").read_text(encoding="utf-8")
+    assert f"python build_sec_cy.py {product.name}" in page, (
+        f"{sec_name}'s model-sec.md builds with no python build_sec_cy.py {product.name}")
+    assert "tools/build_sec_cy.py" not in page, (
+        f"{sec_name}'s model-sec.md names tools/build_sec_cy.py, which lifelib has not")
+
+
+def test_the_build_tool_names_the_modelx_cython_the_requirements_pin():
+    """``build_sec_cy.py``'s ``MODELX_CYTHON`` is what ``requirements-cython.txt`` pins.
+
+    The tool names that release where modelx-cython is missing, so that a library away from
+    its source repository, in lifelib or in a ``lifelib.create()`` copy, where there is no
+    requirements file, still installs the release the compile tests run.  The source
+    repository pins it in ``requirements-cython.txt``, and moves the pin on purpose (the
+    plan's K1); the tool's line must move with it.  Both are read statically.  It skips
+    where the requirements file is absent, as in lifelib.  uklib's suite holds uklib's copy
+    of the tool the same way, since each library's tests read no other library's files.
+    """
+    requirements = LIB.parents[2] / "requirements-cython.txt"
+    if not requirements.is_file():
+        pytest.skip("requirements-cython.txt is the source repository's, and it is absent")
+    pins = [line.split("#", 1)[0].strip()
+            for line in requirements.read_text(encoding="utf-8").splitlines()]
+    pins = [pin for pin in pins if pin.startswith("modelx-cython")]
+    tool = ast.parse((LIB / "build_sec_cy.py").read_text(encoding="utf-8"))
+    named = [node.value.value for node in tool.body
+             if isinstance(node, ast.Assign) and len(node.targets) == 1
+             and getattr(node.targets[0], "id", None) == "MODELX_CYTHON"
+             and isinstance(node.value, ast.Constant)]
+    assert len(pins) == 1 and named == pins, (pins, named)
+
+
 def test_the_cython_job_runs_every_shard():
-    """The ``cython`` CI job's matrix lists exactly the shards the registry makes (D13).
+    """The ``cython_us`` CI job's matrix lists exactly the shards the registry makes (D13).
 
     The job runs one shard of the compile tests to a leg, named by ``USLIB_CYTHON_SHARD``,
     so that no leg compiles every model: ``toolchain``, and for each SEC model at stage
@@ -493,22 +557,22 @@ def test_the_cython_job_runs_every_shard():
     with nothing selected, and this says so first.  Every leg must pass the shard to
     pytest.  It runs in the ``test`` job, which needs no compiler, and skips where the
     workflow or ``tools/build_sec_cy.py`` is absent, as from a ``lifelib.create()`` copy
-    or from lifelib, whose CI runs no ``cython`` job.
+    or from lifelib, whose CI runs no ``cython_us`` job.
     """
     tool = LIB.parents[2] / "tools" / "build_sec_cy.py"
     if not (WORKFLOW.is_file() and tool.is_file()):
-        pytest.skip("the cython job's workflow and tools/build_sec_cy.py are this "
+        pytest.skip("the cython_us job's workflow and tools/build_sec_cy.py are this "
                     "repository's, and one is absent")
-    job = _job(WORKFLOW.read_text(encoding="utf-8"), "cython")
-    assert job is not None, f"{WORKFLOW.name} has no cython job"
+    job = _job(WORKFLOW.read_text(encoding="utf-8"), "cython_us")
+    assert job is not None, f"{WORKFLOW.name} has no cython_us job"
     listed = _matrix_list(job, "shard")
-    assert listed is not None, "the cython job's matrix has no shard: [...] list"
+    assert listed is not None, "the cython_us job's matrix has no shard: [...] list"
     want = list(cython_shards())
     twice = sorted({shard for shard in listed if listed.count(shard) > 1})
     missing = [shard for shard in want if shard not in listed]
     extra = [shard for shard in listed if shard not in want]
     assert not (twice or missing or extra), (
-        f"the cython job's matrix lists the shards {listed}, and the registry makes "
+        f"the cython_us job's matrix lists the shards {listed}, and the registry makes "
         f"{want}: add {missing}, remove {extra}, list once {twice}; a model's shard is "
         f"added in the commit that moves it to stage 'EC'")
     for shard in want[1:]:
@@ -516,4 +580,218 @@ def test_the_cython_job_runs_every_shard():
         assert module.is_file(), f"shard {shard}: its module {module.name} is absent"
     passed = r"\s+USLIB_CYTHON_SHARD:\s*\$\{\{\s*matrix\.shard\s*\}\}\s*"
     assert any(re.fullmatch(passed, line) for line in job), (
-        "the cython job does not set USLIB_CYTHON_SHARD to its matrix's shard")
+        "the cython_us job does not set USLIB_CYTHON_SHARD to its matrix's shard")
+
+
+# uslib's suite: the one tree the cython_us job collects, and the home of every module the
+# sec_us job runs.
+US_TESTS = "lifelib/libraries/uslib/tests"
+
+# What sets a variable to '1' on a sec_us leg of the full grid alone, with its whitespace
+# taken out.
+ON_THE_FULL_GRID = "${{matrix.grid=='full'&&'1'||''}}"
+
+
+def _steps(job):
+    """The steps of ``job``'s lines, each ``{key: value}`` at the step's own level.
+
+    A block scalar, ``run: |`` or ``run: >-``, has its lines joined by spaces, and so do a
+    step's ``env:`` variables, one ``NAME: value`` after another; comments and blank lines
+    are left out.  Read as text, as :func:`_job` reads the job.
+    """
+    lines = [line for line in job if line.strip() and not line.lstrip().startswith("#")]
+    start = next((i for i, line in enumerate(lines)
+                  if re.fullmatch(r"\s+steps:\s*", line)), None)
+    if start is None or start + 1 == len(lines) or not lines[start + 1].lstrip().startswith(
+            "- "):
+        return []
+    level = len(lines[start + 1]) - len(lines[start + 1].lstrip())
+    items = []
+    for line in lines[start + 1:]:
+        indent = len(line) - len(line.lstrip())
+        if indent < level or (indent == level and not line.lstrip().startswith("- ")):
+            break
+        if indent == level:
+            items.append([" " * (level + 2) + line.lstrip()[2:]])
+        else:
+            items[-1].append(line)
+    steps = []
+    for item in items:
+        keys, key = {}, None
+        for line in item:
+            found = re.fullmatch(rf" {{{level + 2}}}([\w-]+):\s*(.*?)\s*", line)
+            if found:
+                key, value = found.groups()
+                keys[key] = "" if value in ("|", "|-", ">", ">-") else value
+            elif key is not None:
+                keys[key] = f"{keys[key]} {line.strip()}".strip()
+        steps.append(keys)
+    return steps
+
+
+def _variable(job, step, name):
+    """The value ``step`` of ``job`` runs ``name`` under, as written, or ``None``: the
+    step's own ``env:`` where it sets it, and else the job's, which every step sees."""
+    seen, inside = [], False
+    for line in job:
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if re.fullmatch(r"    env:\s*", line):
+            inside = True
+        elif inside and len(line) - len(line.lstrip()) > 4:
+            seen.append(line.strip())
+        else:
+            inside = False
+    value = r"(\$\{\{.*?\}\}|'[^']*'|\"[^\"]*\"|\S+)"
+    given = re.findall(rf"(?<!\w){re.escape(name)}:\s*{value}",
+                       " ".join(seen + [step.get("env", "")]))
+    return given[-1] if given else None
+
+
+def _pytest_args(command):
+    """``(marks, paths)`` of the ``pytest`` a step's ``run`` runs, or ``None`` where it
+    runs none: each ``-m`` expression, and each path pytest collects from."""
+    words = shlex.split(re.sub(r"\$\{\{.*?\}\}", lambda m: "".join(m.group(0).split()),
+                               command))
+    if "pytest" not in words:
+        return None
+    valued = {"-k", "-p", "-c", "-o", "-n", "--rootdir", "--ignore", "--ignore-glob",
+              "--deselect", "--durations", "--maxfail", "--confcutdir"}
+    marks, paths = [], []
+    rest = iter(words[words.index("pytest") + 1:])
+    for word in rest:
+        if word == "-m":
+            marks.append(next(rest, ""))
+        elif word.startswith("-m") and not word.startswith("--"):
+            marks.append(word[2:])
+        elif word in valued:
+            next(rest, None)
+        elif not word.startswith("-"):
+            paths.append(word)
+    return marks, paths
+
+
+def test_the_cython_job_fails_a_skip_and_collects_uslib_alone():
+    """The ``cython_us`` job runs pytest under ``USLIB_REQUIRE_CYTHON: '1'``, with ``-m
+    cython``, over ``lifelib/libraries/uslib/tests`` and no other library's tests (D13).
+
+    Each is a way its legs could be green and prove nothing.  Without the variable a
+    compile test that finds no compiler skips, and ``conftest.py`` fails such a skip only
+    under it.  Without ``-m cython`` a leg runs the rest of the suite beside its shard, the
+    ``_us_sec`` grids among them, which took the ``test`` job's legs to their timeout.
+    Over another library's tests it runs that library's compile tests under uslib's
+    variables, which govern none of them, and none of uslib's.  The variable is read as
+    the step that runs pytest sees it, the job's or its own.  It skips as
+    :func:`test_the_cython_job_runs_every_shard` does.
+    """
+    tool = LIB.parents[2] / "tools" / "build_sec_cy.py"
+    if not (WORKFLOW.is_file() and tool.is_file()):
+        pytest.skip("the cython_us job's workflow and tools/build_sec_cy.py are this "
+                    "repository's, and one is absent")
+    job = _job(WORKFLOW.read_text(encoding="utf-8"), "cython_us")
+    assert job is not None, f"{WORKFLOW.name} has no cython_us job"
+    runs = [step for step in _steps(job) if _pytest_args(step.get("run", "")) is not None]
+    assert len(runs) == 1, (
+        f"the cython_us job has {len(runs)} steps that run pytest, not one")
+    step = runs[0]
+    required = _variable(job, step, "USLIB_REQUIRE_CYTHON")
+    assert required is not None and required.strip("'\"") == "1", (
+        f"the cython_us job runs pytest under USLIB_REQUIRE_CYTHON {required!r}, not '1': "
+        f"a compile test that skips there would pass")
+    marks, paths = _pytest_args(step["run"])
+    assert marks == ["cython"], (
+        f"the cython_us job runs pytest with -m {marks}, not -m cython: {step['run']}")
+    other = [path for path in paths
+             if path.rstrip("/") != US_TESTS and not path.startswith(US_TESTS + "/")]
+    assert paths and not other, (
+        f"the cython_us job's pytest collects {paths or 'the repository'}, not {US_TESTS} "
+        f"alone: {step['run']}")
+
+
+def test_the_test_job_holds_sec_support_to_uklib_s_copy():
+    """CI's ``test`` job has a step that runs ``python tools/check_sec_harness.py``, on no
+    condition (UKLIB-SEC-PLAN.md U3).
+
+    The check holds this suite's harness, ``sec_support.py``, to uklib's copy,
+    ``uk_sec_support.py``, in every function, class and constant the two share, and each
+    one's product specs to their rules.  Each library's suite passes on its own copy, so
+    without the step a fix to one that never reaches the other is green, and so it is with
+    a step that a condition other than ``always()`` or the default ``success()`` can skip,
+    or that may fail under ``continue-on-error``.  uklib's suite holds the same step; this
+    holds it in uslib's, so that uslib's suite run alone holds it too.  It skips where the
+    workflow or the tool is absent, as from a ``lifelib.create()`` copy or from lifelib.
+    """
+    tool = LIB.parents[2] / "tools" / "check_sec_harness.py"
+    if not (WORKFLOW.is_file() and tool.is_file()):
+        pytest.skip("the test job's workflow and tools/check_sec_harness.py are this "
+                    "repository's, and one is absent")
+    job = _job(WORKFLOW.read_text(encoding="utf-8"), "test")
+    assert job is not None, f"{WORKFLOW.name} has no test job"
+    runs = [step for step in _steps(job)
+            if re.fullmatch(r"python3?\s+tools/check_sec_harness\.py", step.get("run", ""))]
+    assert runs, "no step of the test job runs python tools/check_sec_harness.py"
+
+    def gates(step):
+        condition = re.sub(r"\$\{\{\s*(.*?)\s*\}\}", r"\1", step.get("if", "")).strip()
+        return (condition in ("", "always()", "success()")
+                and step.get("continue-on-error", "false") == "false")
+
+    assert any(gates(step) for step in runs), (
+        f"the test job runs tools/check_sec_harness.py only conditionally: {runs}")
+
+
+def test_the_sec_job_runs_every_sec_module():
+    """The ``sec_us`` CI job runs every SEC model's test module, and the full grid on Linux
+    (USLIB-SEC-PLAN.md K6, M13).
+
+    The ``test`` job leaves out every ``test_*_us_sec.py``, whose grids took each of its
+    legs to its timeout (Tests run 14); so a module this job does not list runs in no CI
+    job, and every leg is green.  The job runs one module to a leg: a ``module: [...]``
+    list of product directories, each with its ``test_<module>_us_sec.py``; a ``grid``
+    whose ``full`` legs set ``USLIB_SEC_FULL`` and ``USLIB_REQUIRE_DOCUTILS`` to ``'1'`` for
+    the step that runs pytest, so that the full splice grid runs there and a docstring
+    parse test that skips fails; and that step's pytest names
+    ``lifelib/libraries/uslib/tests/test_${{ matrix.module }}_us_sec.py``.  So the list must
+    be exactly the product directories of the registered SEC models, each once, and no
+    ``test_*_us_sec.py`` may lie outside it.  The variables are read as that step sees
+    them, the job's or its own.  It skips where the workflow or ``tools/`` is absent, as
+    from a ``lifelib.create()`` copy or from lifelib, whose CI runs no ``sec_us`` job.
+    """
+    if not (WORKFLOW.is_file() and (LIB.parents[2] / "tools").is_dir()):
+        pytest.skip("the sec_us job's workflow and tools/ are this repository's, and one "
+                    "is absent")
+    job = _job(WORKFLOW.read_text(encoding="utf-8"), "sec_us")
+    assert job is not None, (
+        f"{WORKFLOW.name} has no sec_us job, and the test job leaves out every "
+        f"test_*_us_sec.py: they run in no CI job")
+    found = sorted(path.name[len("test_"):-len("_us_sec.py")]
+                   for path in (LIB / "tests").glob("test_*_us_sec.py"))
+    want = list(dict.fromkeys(model_path(name).parent.name for name in SEC_MODELS))
+    listed = _matrix_list(job, "module")
+    assert listed is not None, "the sec_us job's matrix has no module: [...] list"
+    twice = sorted({module for module in listed if listed.count(module) > 1})
+    missing = [module for module in want if module not in listed]
+    extra = [module for module in listed if module not in want]
+    assert not (twice or missing or extra), (
+        f"the sec_us job's matrix lists the modules {listed}, and the registered SEC "
+        f"models' product directories are {want}: add {missing}, remove {extra}, list "
+        f"once {twice}; a model's module is added in the commit that registers it")
+    absent = [f"test_{module}_us_sec.py" for module in listed
+              if not (LIB / "tests" / f"test_{module}_us_sec.py").is_file()]
+    assert not absent, f"the sec_us job lists modules whose files are absent: {absent}"
+    stray = [f"test_{module}_us_sec.py" for module in found if module not in listed]
+    assert not stray, (
+        f"{stray} lie outside the sec_us job's list {listed}, and the test job leaves them "
+        f"out: they run in no CI job")
+    assert "full" in (_matrix_list(job, "grid") or []), (
+        "the sec_us job's matrix has no full grid, grid: [core, full]")
+    path = re.escape(US_TESTS) + r"/test_\$\{\{\s*matrix\.module\s*\}\}_us_sec\.py"
+    runs = [step for step in _steps(job)
+            if re.search(rf"\bpytest\b.*\s{path}(\s|$)", step.get("run", ""))]
+    assert runs, (f"no step of the sec_us job runs pytest on "
+                  f"{US_TESTS}/test_${{{{ matrix.module }}}}_us_sec.py")
+    for variable in ("USLIB_SEC_FULL", "USLIB_REQUIRE_DOCUTILS"):
+        given = _variable(job, runs[0], variable)
+        assert given is not None and "".join(given.split()) == ON_THE_FULL_GRID, (
+            f"the sec_us job runs its module under {variable} {given!r}, not "
+            f"{ON_THE_FULL_GRID!r}: '1' on the full grid")

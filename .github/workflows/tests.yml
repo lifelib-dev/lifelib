@@ -48,21 +48,53 @@ jobs:
         pip install --force-reinstall --no-deps "modelx @ git+https://github.com/fumitoh/modelx.git@main"
 
     - name: Run tests with pytest
-      # uslib's _US_SEC test modules are left to the `sec` job below, as in
-      # lifelib-products' CI: they hold each SEC model to its S twin bit for bit, and
-      # parts of that hold only on the interpreter upstream verifies them on (S's sum()
-      # of floats is compensated from Python 3.12, and 3.14 rewords ZeroDivisionError).
-      # The SEC models themselves, their conventions and sec_support still run here.
+      # uslib's _US_SEC and uklib's _UK_SEC test modules are left to the `sec` job
+      # below, as in lifelib-products' CI: they hold each SEC model to its S twin bit for
+      # bit, and parts of that hold only on the interpreter upstream verifies them on
+      # (S's sum() of floats is compensated from Python 3.12, and 3.14 rewords
+      # ZeroDivisionError). The SEC models themselves, their conventions and the two
+      # libraries' SEC support modules still run here.
       run: |
-        pytest -v --ignore-glob='*test_*_us_sec.py'
+        pytest -v --ignore-glob='*test_*_us_sec.py' --ignore-glob='*test_*_uk_sec.py'
+
+    - name: Run uklib's tests of a sum's bits where sum() adds left to right
+      # Python 3.11's sum() adds floats left to right, where from 3.12 it compensates, so
+      # each uklib SEC test that holds a total to sum()'s last bit holds what rests on no
+      # sum first, and then skips the bits, naming 3.11. Their modules run only in the
+      # `sec` job, on 3.13, where no guard skips, so this step runs those tests, and each
+      # module's test of its guard, by node id on one 3.11 leg, as lifelib-products' CI
+      # does. uklib's test_compiled_conventions_uk.py reads this workflow and holds the
+      # step to that condition, to -q and -rs, and to exactly the tests that reach a
+      # guard, so a guarded test added upstream fails there until it is listed here.
+      if: matrix.python-version == '3.11' && matrix.os == 'ubuntu-latest'
+      run: >-
+        pytest -q -rs
+        lifelib/libraries/uklib/tests/test_term_assurance_uk_sec.py::test_the_sums_bits_skip_only_where_sum_adds_left_to_right
+        lifelib/libraries/uklib/tests/test_term_assurance_uk_sec.py::test_the_ledger_residual_is_s_own_bit_for_bit
+        lifelib/libraries/uklib/tests/test_critical_illness_uk_sec.py::test_the_sums_bits_skip_only_where_sum_adds_left_to_right
+        lifelib/libraries/uklib/tests/test_critical_illness_uk_sec.py::test_the_all_total_is_s_total_bit_for_bit
+        lifelib/libraries/uklib/tests/test_income_protection_uk_sec.py::test_the_sums_bits_skip_only_where_sum_adds_left_to_right
+        lifelib/libraries/uklib/tests/test_income_protection_uk_sec.py::test_the_all_total_is_s_total_bit_for_bit
+        lifelib/libraries/uklib/tests/test_income_protection_uk_sec.py::test_the_cohort_sums_are_s_sums_bit_for_bit
+        lifelib/libraries/uklib/tests/test_with_profits_uk_sec.py::test_the_sums_bits_skip_only_where_sum_adds_left_to_right
+        lifelib/libraries/uklib/tests/test_with_profits_uk_sec.py::test_the_all_total_is_s_total_bit_for_bit
 
   sec:
-    name: uslib SEC suites on ${{ matrix.os }}
+    # The SEC test modules the `test` job leaves out, on Python 3.13 alone: uslib's
+    # test_*_us_sec.py and uklib's test_*_uk_sec.py, one library to a leg, so that
+    # neither library's modules lengthen the other's legs.
+    name: ${{ matrix.library }} SEC suites on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
+        library: [uslib, uklib]
+        include:
+          - library: uslib
+            suffix: us
+          - library: uklib
+            suffix: uk
 
     steps:
     - name: Checkout code
@@ -81,10 +113,10 @@ jobs:
         pip install docutils
         pip install --force-reinstall --no-deps "modelx @ git+https://github.com/fumitoh/modelx.git@main"
 
-    - name: Run the _US_SEC test modules with pytest
+    - name: Run the ${{ matrix.library }} SEC test modules with pytest
       shell: bash
       run: |
-        pytest -q --durations=10 lifelib/libraries/uslib/tests/test_*_us_sec.py
+        pytest -q --durations=10 lifelib/libraries/${{ matrix.library }}/tests/test_*_${{ matrix.suffix }}_sec.py
 
   lint:
     name: Lint and code quality checks

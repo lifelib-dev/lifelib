@@ -5948,19 +5948,20 @@ def test_run_sec_rebuilds_in_place_exactly_when_a_source_is_newer(tmp_path):
 
     ``compiled_model`` builds in place when no build for this interpreter is there, or
     when the model, ``sample_sec.py``, ``spec_sec.py`` or the tool is newer than it, and
-    otherwise imports what is there.  So its two functions are read from the runner, which
-    runs the model when imported, and run here on a fake product: empty sources, a tool
-    and an empty file standing for the extension module, their times set by ``os.utime``,
-    with the build and the import stubbed, so that nothing is built or imported.  Built
-    after every source, it must not build; with any one source newer than the build, or
-    no build, it must, and say so on stderr.
+    otherwise imports what is there.  So its three functions are read from the runner,
+    which runs the model when imported, and run here on a fake product in a fake library:
+    empty sources, the library's tool at its root, where ``_tool`` finds it, and an empty
+    file standing for the extension module, their times set by ``os.utime``, with the build
+    and the import stubbed, so that nothing is built or imported.  Built after every
+    source, it must not build; with any one source newer than the build, or no build, it
+    must, and say so on stderr.
     """
     tree = ast.parse((model_path(SEC).parent / "run_sec.py").read_text(encoding="utf-8"))
     found = [node for node in tree.body if isinstance(node, ast.FunctionDef)
-             and node.name in ("_built", "compiled_model")]
-    assert len(found) == 2
-    here = tmp_path / "product"
-    tool = tmp_path / "tools" / "build_sec_cy.py"
+             and node.name in ("_built", "_tool", "compiled_model")]
+    assert len(found) == 3
+    here = tmp_path / "products" / "product"
+    tool = tmp_path / "build_sec_cy.py"
     sources = [here / SEC / "Projection" / "__init__.py",
                here / SEC / "Data" / "__init__.py", here / SEC / "__init__.py",
                here / "sample_sec.py", here / "spec_sec.py", tool]
@@ -5986,8 +5987,7 @@ def test_run_sec_rebuilds_in_place_exactly_when_a_source_is_newer(tmp_path):
                                  exit=sys.exit, stderr=None)
     space = {"HERE": here, "NAME": SEC, "SUFFIXES": (suffix,), "Path": pathlib.Path,
              "sys": stub, "subprocess": types.SimpleNamespace(run=run, DEVNULL=None),
-             "importlib": types.SimpleNamespace(import_module=import_module),
-             "_tool": lambda: tool}
+             "importlib": types.SimpleNamespace(import_module=import_module)}
     exec(compile(ast.Module(found, []), "run_sec.py", "exec"), space)
 
     def rebuilt(newer=None):
@@ -6014,9 +6014,9 @@ def test_run_sec_rebuilds_in_place_exactly_when_a_source_is_newer(tmp_path):
     assert rebuilt(), "with no build, the runner did not build"
 
 
-# run_sec.py run as though it sat at /m/products/deferred_income_annuity, a copy too
-# shallow to have a repository above it: the source compiled under that name, so that its
-# own __file__ is it.
+# run_sec.py run as though it sat at /m/products/deferred_income_annuity, in a products/
+# folder whose parent carries no build tool: the source compiled under that name, so that
+# its own __file__ is it.
 SHALLOW_RUN = """\
 import sys
 source = open(sys.argv[1], encoding="utf-8").read()
@@ -6026,15 +6026,17 @@ exec(compile(source, where, "exec"), {"__name__": "__main__", "__file__": where}
 """
 
 
-def test_run_sec_says_a_copy_without_the_repository_cannot_build(tmp_path):
-    """``run_sec.py --cython`` outside the repository stops, saying it cannot build.
+def test_run_sec_says_a_product_outside_a_library_cannot_build(tmp_path):
+    """``run_sec.py --cython`` stops, saying it cannot build, outside a library.
 
-    ``--cython`` builds with the repository's ``tools/build_sec_cy.py``, which a
-    ``lifelib.create()`` copy does not carry, wherever the copy is: beside a copy of the
-    model and its inputs, and at a path too shallow to hold a repository above the product
-    at all.  Each must exit nonzero having printed nothing, and say why.  Neither needs
-    modelx-cython, since neither gets as far as building, so this runs wherever the module
-    does, on Windows and macOS among them.
+    ``--cython`` builds with the ``build_sec_cy.py`` the library carries at its root,
+    beside ``products/``, so that lifelib and every ``lifelib.create()`` copy of the
+    library build as the source repository does.  A product directory taken out of its
+    library has no tool above it, wherever it is put: beside a copy of the model and its
+    inputs, and in a ``products/`` folder whose parent carries no tool.  Each must exit
+    nonzero having printed nothing, and say why.  Neither needs modelx-cython, since
+    neither gets as far as building, so this runs wherever the module does, on Windows and
+    macOS among them.
     """
     runner = model_path(SEC).parent / "run_sec.py"
     copy = _sec_inputs(tmp_path / "copy", _committed()).parent / "run_sec.py"
@@ -6045,8 +6047,7 @@ def test_run_sec_says_a_copy_without_the_repository_cannot_build(tmp_path):
         done = _run_sec(*args, check=False)
         stderr = done.stderr.decode(errors="replace")
         assert done.returncode != 0 and done.stdout == b"", stderr
-        assert "a lifelib.create() copy carries no tools/, so it cannot build" in stderr, (
-            stderr)
+        assert "is in no library that carries one, so it cannot build" in stderr, stderr
 
 
 # ---------------------------------------------------------------------------
@@ -7372,7 +7373,7 @@ FINGERPRINT = {
 #
 # These compile the model, once a session, into a temporary directory (conftest.sec_build),
 # and run the compiled package in a child process only.  They skip without modelx-cython or
-# a C compiler, and the cython CI job, which sets USLIB_REQUIRE_CYTHON=1, fails a skip.
+# a C compiler, and the cython_us CI job, which sets USLIB_REQUIRE_CYTHON=1, fails a skip.
 # test_compiled_conventions.py checks the compiled model's types, its caches and its
 # release, and compares it with modelx on the committed points; these hold what is DIA's
 # own: the comparison on the splice grid, at the contract's extremes, where the cap on
@@ -7496,7 +7497,7 @@ def test_the_compiled_model_computes_what_modelx_computes_on_the_splice_grid(spl
     (:data:`SPLICED_REFS`), on the splice's set-apart tables.  The grid is the one this
     run's ``spliced`` selects, the core by default and the full grid under
     ``USLIB_SEC_FULL=1``, and the test carries no ``sec_full`` mark, since a skipped
-    compile test fails the cython job.  The grid's SEC table goes beside the build
+    compile test fails the cython_us job.  The grid's SEC table goes beside the build
     :data:`C4_CHUNK` rows at a time, each chunk with its points' premiums still due;
     modelx sweeps every row fully, with :func:`_dia_c4_also`'s calls, and the compiled
     model must agree at every argument modelx caches, identically on x86-64 and to 1e-12
@@ -8198,7 +8199,7 @@ def test_the_longest_cover_runs_cold_on_a_one_megabyte_stack(sec_build, tmp_path
     1e-12 elsewhere.  With MSVC 14.37 the calls needed between 320 and 384 KiB on the
     machine they were measured on, about 224 bytes a level and about 36 KiB fixed, about
     354 KiB at 1,451 levels, 2.9 times under 1 MiB (measured at M24).  gcc's need comes
-    from the ``cython`` job's Linux leg, whose warning records it: on ``SPIA_US_SEC``'s
+    from the ``cython_us`` job's Linux leg, whose warning records it: on ``SPIA_US_SEC``'s
     chain, as long, it ran on 768 KiB and not on 640, about twice MSVC's bytes a level,
     which would put this chain at about 610 to 770 KiB, 1.3 times under 1 MiB at the
     least, an estimate the leg's warning replaces.  A stack too small kills the child,
