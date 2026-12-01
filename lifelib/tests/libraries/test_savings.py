@@ -51,15 +51,17 @@ def test_cashvalue_model_point_index_name(model_dir, table):
         model.close()
 
 
-@pytest.mark.parametrize("model_name", [
-    "CashValue_ME",
-    "CashValue_ME_EX1",
-    "CashValue_ME_EX2",
-    "CashValue_ME_EX4",
-    "CashValue_SE",
+@pytest.mark.parametrize("library, model_name", [
+    ("savings", "CashValue_ME"),
+    ("savings", "CashValue_ME_EX1"),
+    ("savings", "CashValue_ME_EX2"),
+    ("savings", "CashValue_ME_EX4"),
+    ("savings", "CashValue_SE"),
+    ("economic", "CashValue_ME_G2PP"),
+    ("economic", "CashValue_ME_LMM"),
 ])
-def test_cashvalue_level_premium_zero_before_issue(model_name):
-    model_path = HERE.parents[2] / "libraries" / "savings" / model_name
+def test_cashvalue_level_premium_zero_before_issue(library, model_name):
+    model_path = HERE.parents[2] / "libraries" / library / model_name
     model = modelx.read_model(model_path)
     try:
         proj = model.Projection
@@ -87,7 +89,7 @@ def test_cashvalue_level_premium_zero_before_issue(model_name):
         if model_name == "CashValue_SE":
             assert all(space.premium_pp(t) == 0 for t in range(6))
             assert space.premium_pp(6) == expected_prem
-        elif model_name == "CashValue_ME_EX4":
+        elif model_name in ("CashValue_ME_EX4", "CashValue_ME_G2PP", "CashValue_ME_LMM"):
             n = len(space.scen_index())
             pos = list(tbl.index).index(lvl_id)
             sl = slice(pos * n, (pos + 1) * n)
