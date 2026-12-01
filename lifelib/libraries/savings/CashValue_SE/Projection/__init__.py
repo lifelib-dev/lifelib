@@ -1451,7 +1451,7 @@ def premium_pp(t):
 
     elif premium_type() == 'LEVEL':
 
-        if duration_mth(t) < 12 * policy_term():
+        if 0 <= duration_mth(t) < 12 * policy_term():
             return model_point()['premium_pp']
         else:
             return 0

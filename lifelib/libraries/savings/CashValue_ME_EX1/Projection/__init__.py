@@ -1493,7 +1493,7 @@ def premium_pp(t):
 
     sp = model_point()['premium_pp'].where((premium_type() == 'SINGLE') & (duration_mth(t) == 0), other=0)
     lp = model_point()['premium_pp'].where(
-        (premium_type() == 'LEVEL') & (duration_mth(t) < 12 * policy_term()),
+        (premium_type() == 'LEVEL') & (0 <= duration_mth(t)) & (duration_mth(t) < 12 * policy_term()),
         other=0)
     return sp + lp
 
