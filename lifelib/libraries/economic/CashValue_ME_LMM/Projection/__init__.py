@@ -1430,8 +1430,10 @@ def premium_pp(t):
     #     model_point().index)
     # return np.around(sum_assured() * prem_rates, 2)
 
-    return model_point()['premium_pp'].values * ((premium_type() == 'SINGLE') & (duration_mth(t) == 0) |
-                                                 (premium_type() == 'LEVEL') & (duration_mth(t) < 12 * policy_term()))
+    return model_point()['premium_pp'].values * (
+        (premium_type() == 'SINGLE') & (duration_mth(t) == 0)
+        | (premium_type() == 'LEVEL') & (0 <= duration_mth(t)) & (duration_mth(t) < 12 * policy_term())
+    )
 
 
 def premium_type():
