@@ -1,0 +1,12 @@
+[
+ {
+  "class": "declared",
+  "cell": "model_point",
+  "extra_labels": [
+   "mort_schedule"
+  ],
+  "released": "the point's row of the model point table",
+  "text": "the same row with the released numbering of its sex as 1 more column (Data.model_points)",
+  "why": "bucket 1: the per-policy numbers the released model holds in Data vectors are columns of the row; every released column is in the row with its value"
+ }
+]

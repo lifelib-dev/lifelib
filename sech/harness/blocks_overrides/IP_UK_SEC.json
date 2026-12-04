@@ -1,0 +1,58 @@
+{
+ "Data.escalation_rpi": [
+  "2",
+  "0/1 vector decoded from the escalation text; Projection.is_escalating decodes the row's text once per policy"
+ ],
+ "Data.recovery_code": [
+  "2",
+  "code vector decoded from the recovery_basis text; Projection.recovery_code decodes the row's text once per policy"
+ ],
+ "Projection.inception_schedule": [
+  "6",
+  "per-policy index into the padded inception array removed; inception_rate keys the sub-table by sex, class and weeks"
+ ],
+ "Projection.occ_class": [
+  "1",
+  "row read; the refusal of an unknown class (C) moved in from the removed Data.inception_schedule lookup"
+ ],
+ "Projection.deferred_weeks": [
+  "1",
+  "row read; the refusal of an unknown deferral (C) moved in from the removed Data.inception_schedule lookup"
+ ],
+ "Projection.esc_lapse_factor": [
+  "1",
+  "the point_id Reference in the refusal message in place of point_id()"
+ ],
+ "Data.cohort_z_max": [
+  "6",
+  "per-point largest-z vector removed; Projection.claim_dur_init loops over the point's sub-table of the cohorts (a move, as claim_dur_init)"
+ ],
+ "Projection.inflation_factor": [
+  "1",
+  "keyed by point_id: the refusal names the Space's parameter point_id, not the removed point_id() cell"
+ ],
+ "Projection.premiums": [
+  "1",
+  "keyed by point_id: the refusal names the Space's parameter point_id, not the removed point_id() cell"
+ ],
+ "Projection.claims": [
+  "1",
+  "keyed by point_id: the refusal names the Space's parameter point_id, not the removed point_id() cell"
+ ],
+ "Projection.expenses": [
+  "1",
+  "keyed by point_id: the refusal names the Space's parameter point_id, not the removed point_id() cell"
+ ],
+ "Projection.net_cf": [
+  "1",
+  "keyed by point_id: the refusal names the Space's parameter point_id, not the removed point_id() cell"
+ ],
+ "Projection.disc_factor": [
+  "1",
+  "keyed by point_id: the refusal names the Space's parameter point_id, not the removed point_id() cell"
+ ],
+ "Projection.annuity_dis": [
+  "1",
+  "keyed by point_id: the refusal names the Space's parameter point_id, not the removed point_id() cell"
+ ]
+}

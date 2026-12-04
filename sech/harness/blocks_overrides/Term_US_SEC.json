@@ -1,0 +1,8 @@
+{
+ "Data.premium_schedules": ["3", "schedule count and checks of the padded premium array; checks moved into premium_rates_by_number, one move"],
+ "Data.premium_first_year": ["4", "first year per premium schedule; premium_pp_ann_py now tests key membership"],
+ "Data.premium_last_year": ["4", "last year per premium schedule; premium_pp_ann_py now tests key membership"],
+ "Projection.band": ["1", "the row's band column (Data.model_points holds Data.band), in place of Data.band()[idx]"],
+ "Projection.policy_term": ["2", "decoded from the row's plan text, int(plan()[1:]), in place of Data.policy_term()[idx]"],
+ "Projection.prem_cycle": ["2", "decoded from the row's premium_mode text in place of Data.prem_cycle()[idx]"]
+}

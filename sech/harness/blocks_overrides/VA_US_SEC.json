@@ -1,0 +1,11 @@
+{
+ "Data.fund_sub_ids": ["6", "padded subaccount ids per fund set; Projection.subaccount_id reads the fund set's sub-table index at the position instead"],
+ "Data.fund_sub_id_last": ["6", "kept for proj_len and subaccount_id, built from fund_sets_by_number's (set, id) keys in place of fund_sets() and the removed fund_set_count"],
+ "Data.fund_sub_count": ["6", "subaccount count per fund set; Projection.subaccount_count reads the length of the fund set's sub-table instead"],
+ "Data.return_first_mths": ["6", "first return month per scenario and subaccount; inv_return_mth now searches the sub-table index"],
+ "Data.rate_first_mths": ["6", "first rate month per scenario; scenario_rate now searches the sub-table index"],
+ "Data.cdsc_last_years": ["6", "last year per CDSC scale; surr_charge_rate_at now takes it from the sub-table index"],
+ "Projection.subaccount_count": ["6", "the released count, read by a loop over the fund set's sub-table index in place of the removed Data.fund_sub_count"],
+ "Projection.subaccount_id": ["6", "the id at position j read from the fund set's sub-table index in place of the padded Data.fund_sub_ids; the point named by point_id (1)"],
+ "Projection.proj_len": ["1", "the point named by the Space's point_id in its refusals, and gawa_pct_zero_by_point read from the point's row, a column model_points adds; the rest is the released text"]
+}

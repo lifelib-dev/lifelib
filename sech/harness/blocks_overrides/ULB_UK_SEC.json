@@ -1,0 +1,18 @@
+{
+ "Data.wd_pattern_code": [
+  "2",
+  "integer code vector decoded from the wd_pattern text; Projection.wd_pattern_code decodes the row's text once per policy"
+ ],
+ "Projection.surr_rate": [
+  "1",
+  "point_id() read as the point_id Reference only"
+ ],
+ "Projection.allowance_cum_pp": [
+  "1",
+  "point_id() read as the point_id Reference only"
+ ],
+ "Data.gmdb_flag": [
+  "1",
+  "a boolean column the released text parses through its text; the higher text reads the boolean from the row, as its Projection reader does"
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "Data.dividend_option_code": [
+  "2",
+  "code vector decoded from the dividend_option text; Projection.dividend_option_code decodes the row's text once per policy"
+ ],
+ "Data.has_premium_rate": [
+  "4",
+  "0/1 presence vector; premium_rate tests key in table.index"
+ ],
+ "Data.has_np_guar": [
+  "4",
+  "0/1 presence vector; np_guar tests key in table.index"
+ ],
+ "Projection.is_par": [
+  "2",
+  "compares product() text with WL_PAR in place of the decoded vector"
+ ],
+ "Projection.prem_cycle": [
+  "2",
+  "decodes premium_mode text in place of the Data code vector"
+ ]
+}

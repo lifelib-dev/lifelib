@@ -1,0 +1,46 @@
+{
+ "Projection.is_accelerated": [
+  "2",
+  "compares the row's contract_type text in place of Data.is_accelerated()[idx]"
+ ],
+ "Projection.is_joint": [
+  "2",
+  "compares the row's life_basis text in place of Data.is_joint()[idx]"
+ ],
+ "Projection.is_reviewable": [
+  "2",
+  "compares the row's premium_guarantee text in place of Data.is_reviewable()[idx]"
+ ],
+ "Projection.proj_len": [
+  "1",
+  "point_id() read as the point_id Reference only"
+ ],
+ "Projection.check_claim_split_resid": [
+  "1",
+  "point_id() read as the point_id Reference only"
+ ],
+ "Data.children_cover": [
+  "1",
+  "a boolean column the released text parses through its text; the higher text reads the boolean from the row, as its Projection reader does"
+ ],
+ "Data.indexation": [
+  "1",
+  "a boolean column the released text parses through its text; the higher text reads the boolean from the row, as its Projection reader does"
+ ],
+ "Projection.sex": [
+  "4",
+  "refuses life 2 on a single-life point, whose second-life columns are blank, where the released model returns NaN from the blank column; listed in grid_accidents"
+ ],
+ "Projection.smoker": [
+  "4",
+  "refuses life 2 on a single-life point, as sex does; listed in grid_accidents"
+ ],
+ "Data.i_ci_array": [
+  "3",
+  "the released interpolation kept, its result a frame keyed by (rate_group, age) read by .loc in place of the padded [group, age] array"
+ ],
+ "Data.q_d_array": [
+  "3",
+  "the released interpolation kept, its result a frame keyed by (rate_group, age) read by .loc in place of the padded [group, age] array"
+ ]
+}

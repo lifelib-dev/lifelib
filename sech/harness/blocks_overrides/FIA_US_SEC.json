@@ -1,0 +1,10 @@
+{
+ "Data.joint_age": ["1", "per-policy vector with the blank-means-issue-age fill; the fill moved into Projection.joint_age as a row read, one move"],
+ "Projection.joint_age": ["1", "row read of joint_age with the blank fill moved in from the removed Data.joint_age vector"],
+ "Data.mort_age_base": ["4", "bound cell of the padded mortality array; the base age is computed inline only in the refusal message"],
+ "Data.mort_age_held": ["4", "bound cell aliasing read_last_age; the range guard now reads Data.read_last_age"],
+ "Data.payout_rate_held_age": ["4", "bound cell aliasing read_last_age; payout_rate_at now reads Data.read_last_age"],
+ "Data.wd_last_year": ["4", "bound cell; wd_scheduled_at now guards on read_last_mth // 12 and reads by key in index"],
+ "Data.rollup_last_year": ["4", "bound cell; rollup_rate_py now guards on read_last_mth // 12 + 1 itself"],
+ "Projection.proj_len": ["4", "the released mort_age_lasts bound becomes key not in index, and the point named by the Space's point_id (1); the rest is the released text"]
+}
