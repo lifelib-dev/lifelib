@@ -1,0 +1,14 @@
+[
+ {
+  "class": "declared",
+  "cell": "model_point",
+  "extra_labels": [
+   "cv_schedule",
+   "mort_schedule",
+   "nsp_schedule"
+  ],
+  "released": "the point's row of the model point table",
+  "text": "the same row with the released numbering of its cash value schedule, sex and NSP schedule as 3 more columns (Data.model_points)",
+  "why": "bucket 1: the per-policy numbers the released model holds in Data vectors are columns of the row; every released column is in the row with its value"
+ }
+]

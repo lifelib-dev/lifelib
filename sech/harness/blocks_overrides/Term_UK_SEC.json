@@ -1,0 +1,30 @@
+{
+ "Data.wop_pipeline_count": [
+  "1",
+  "returns the Series keyed by point_id in place of a numpy vector read at [idx]"
+ ],
+ "Data.wop_pipeline_last": [
+  "1",
+  "returns the Series keyed by point_id in place of a numpy vector read at [idx]"
+ ],
+ "Projection.wop_deferred_init": [
+  "4",
+  "lag range guard dropped for the KeyError of .loc, the pipeline read by (point_id, lag) (3)"
+ ],
+ "Data.indexation": [
+  "1",
+  "a boolean column the released text parses through its text; the higher text reads the boolean from the row, as its Projection reader does"
+ ],
+ "Data.wop": [
+  "1",
+  "a boolean column the released text parses through its text; the higher text reads the boolean from the row, as its Projection reader does"
+ ],
+ "Projection.sex": [
+  "4",
+  "refuses life 2 on a single-life point, whose second-life columns are blank, where the released model returns NaN from the blank column; listed in grid_accidents"
+ ],
+ "Projection.smoker": [
+  "4",
+  "refuses life 2 on a single-life point, as sex does; listed in grid_accidents"
+ ]
+}

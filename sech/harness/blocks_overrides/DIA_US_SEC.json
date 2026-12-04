@@ -1,0 +1,98 @@
+{
+ "Data.mort_sexes": [
+  "4",
+  "count of sexes that sized the padded mortality array and numbered the schedules"
+ ],
+ "Data.improvement_sexes": [
+  "4",
+  "count of sexes that sized the padded improvement array and numbered the schedules"
+ ],
+ "Data.np": [
+  "1",
+  "numpy import, used only by the removed per-policy vectors (1) and padded arrays (3)"
+ ],
+ "Data.payout_income_start_age": [
+  "3",
+  "column vector of the payout factor table, now a key of payout_factors_by_number"
+ ],
+ "Data.payout_sex": [
+  "3",
+  "column vector of the payout factor table, now a key of payout_factors_by_number"
+ ],
+ "Data.payout_form_code": [
+  "3",
+  "column vector of the payout factor table, now a key of payout_factors_by_number"
+ ],
+ "Data.payout_factor_value": [
+  "3",
+  "column vector of the payout factor table, now read by .loc on payout_factors_by_number"
+ ],
+ "Data.rop_issue_age": [
+  "3",
+  "column vector of the ROP factor table, now a key of rop_factors_by_number"
+ ],
+ "Data.rop_sex": [
+  "3",
+  "column vector of the ROP factor table, now a key of rop_factors_by_number"
+ ],
+ "Data.rop_factor_value": [
+  "3",
+  "column vector of the ROP factor table, now read by .loc on rop_factors_by_number"
+ ],
+ "Data.rop_deferral_years": [
+  "3",
+  "column vector of the ROP factor table, now a key of rop_factors_by_number"
+ ],
+ "Data.payout_factors_by_number": [
+  "3",
+  "payout factor table keyed by (income_start_age, sex number, form number), read by .loc"
+ ],
+ "Data.rop_factors_by_number": [
+  "3",
+  "ROP factor table keyed by (issue_age, sex number, deferral_years), read by .loc"
+ ],
+ "Data.premium_last": [
+  "6",
+  "last premium month per policy, read by vector position; now Projection.premium_last from the point's premiums_by_mth rows, one move"
+ ],
+ "Projection.premium_schedule": [
+  "1",
+  "point_id() read as the point_id Reference only"
+ ],
+ "Projection.payout_factor": [
+  "3",
+  "scan over factor-table vectors replaced by .loc on payout_factors_by_number, with membership refusal"
+ ],
+ "Projection.rop_factor": [
+  "3",
+  "scan over factor-table vectors replaced by .loc on rop_factors_by_number, with membership refusal"
+ ],
+ "Projection.guarantee_mths_pricing": [
+  "6",
+  "loops to Projection.premium_last over the premium months, testing membership of (point_id, month) in premiums_by_mth, in place of the padded premium_rows scan to the premium_last vector"
+ ],
+ "Projection.premium_pm": [
+  "3",
+  "padded premium_array read replaced by .loc on premiums_by_mth, a month with no row 0.0 by membership (4)"
+ ],
+ "Data.premiums_by_mth": [
+  "3",
+  "the premium schedule keyed by (point_id, premium_mth), read by .loc in premium_pm; its point rows bound and test guarantee_mths_pricing's loops (4, 6)"
+ ],
+ "Data.premium_rows": [
+  "6",
+  "rows per point and month; guarantee_mths_pricing now tests membership of (point_id, month) in premiums_by_mth (4), one move"
+ ],
+ "Data.premium_width": [
+  "4",
+  "width of the padded premium array; premium_pm now reads the table by membership"
+ ],
+ "Data.premium_last_mth": [
+  "4",
+  "cap of the padded premium array's width, read only by premium_width"
+ ],
+ "Projection.premium_last": [
+  "6",
+  "the point's last premium month from its premiums_by_mth rows, in place of the released Data.premium_last vector read"
+ ]
+}

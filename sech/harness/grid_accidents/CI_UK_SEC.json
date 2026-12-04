@@ -1,0 +1,27 @@
+[
+ {
+  "cell": "sex",
+  "when": "life == 2",
+  "released": "NaN: the single-life point's blank second-life column, read as if the point had a second life",
+  "text": "refuses",
+  "why": "the released model returns NaN from a blank column; the text refuses the second life of a single-life point"
+ },
+ {
+  "cell": "smoker",
+  "when": "life == 2",
+  "released": "NaN: the single-life point's blank second-life column, read as if the point had a second life",
+  "text": "refuses",
+  "why": "the released model returns NaN from a blank column; the text refuses the second life of a single-life point"
+ },
+ {
+  "class": "declared",
+  "cell": "model_point",
+  "extra_labels": [
+   "rate_group",
+   "joint_rate_group"
+  ],
+  "released": "the point's row of the model point table",
+  "text": "the same row with the released numbering of its rate group and its joint life's rate group as 2 more columns (Data.model_points)",
+  "why": "bucket 1: the per-policy numbers the released model holds in Data vectors are columns of the row; every released column is in the row with its value"
+ }
+]

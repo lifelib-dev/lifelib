@@ -1,0 +1,46 @@
+{
+ "Data.lapse_last_year": [
+  "3",
+  "the per-cell last-year array becomes a table keyed by cell, read by .loc in Projection.lapse_last_year, with the released table check"
+ ],
+ "Projection.lapse_last_year": [
+  "3",
+  "the cell's last year read from Data.lapse_last_year by .loc at the cell code, in place of the array element"
+ ],
+ "Projection.lapse_rate_base": [
+  "3",
+  "keyed .loc read of the lapse table by cell number and policy year, in place of the padded array"
+ ],
+ "Projection.cover_pp": [
+  "1",
+  "point_id() read as point_id in the refusal message only"
+ ],
+ "Projection.premium_pp": [
+  "1",
+  "point_id() read as point_id in the refusal message only"
+ ],
+ "Projection.benefit_pp": [
+  "1",
+  "point_id() read as point_id in the refusal message only"
+ ],
+ "Projection.premiums": [
+  "1",
+  "point_id() read as point_id in the refusal message only"
+ ],
+ "Projection.expenses": [
+  "1",
+  "point_id() read as point_id in the refusal message only"
+ ],
+ "Projection.commissions": [
+  "1",
+  "point_id() read as point_id in the refusal message only"
+ ],
+ "Projection.net_cf": [
+  "1",
+  "point_id() read as point_id in the refusal message only"
+ ],
+ "Projection.claims": [
+  "1",
+  "point_id() read as point_id in the refusal message only"
+ ]
+}

@@ -1,0 +1,35 @@
+[
+ {
+  "cell": "scenario_rate",
+  "when": "t > 1321",
+  "released": "the level in force at month 1,321, min(t, scenario_last_mth): a row after month 1,321 is never read",
+  "text": "the level in force at t, sub.index.asof(t): the table as it is",
+  "why": "the released Data holds the rate scenario as arrays to month 1,321, Data.read_last_mth, the last month a projection of a valid point reads, and scenario_rate clamps t there; a later month is only a direct call"
+ },
+ {
+  "cell": "market_rate",
+  "when": "t > 1321",
+  "released": "scenario_rate's clamped level",
+  "text": "scenario_rate at t",
+  "why": "reads scenario_rate(t, MARKET_RATE)"
+ },
+ {
+  "cell": "mva_ref_yield",
+  "when": "t > 1321",
+  "released": "scenario_rate's clamped level",
+  "text": "scenario_rate at t",
+  "why": "reads scenario_rate(t, MVA_REF_YIELD)"
+ },
+ {
+  "class": "declared",
+  "cell": "model_point",
+  "extra_labels": [
+   "scenario_number",
+   "wd_schedule_number",
+   "mort_schedule"
+  ],
+  "released": "the point's row of the model point table",
+  "text": "the same row with the released numbering of its scenario, withdrawal programme and sex as three more columns (Data.model_points)",
+  "why": "bucket 1: the per-policy numbers the released model holds in Data vectors are columns of the row; every released column is in the row with its value"
+ }
+]

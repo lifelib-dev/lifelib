@@ -1,0 +1,106 @@
+{
+ "Data.lapse_last_year": [
+  "3",
+  "the per-chassis last-year array becomes a table keyed by chassis, read by .loc in Projection.lapse_last_year, with the released table check"
+ ],
+ "Data.guarantee_flags": [
+  "3",
+  "the padded policy x year flag array as a table keyed by (point_id, policy year), in place of a row by position"
+ ],
+ "Projection.is_guarantee_year": [
+  "3",
+  "keyed .loc read of Data.guarantee_flags at (point_id, y), in place of the [idx, y] array read"
+ ],
+ "Projection.lapse_last_year": [
+  "3",
+  "the chassis's last year read from Data.lapse_last_year by .loc at the chassis code, in place of the array element"
+ ],
+ "Projection.guar_charge_cum_refusal": [
+  "1",
+  "point_id() read as the point_id Reference only"
+ ],
+ "Projection.smoothing_account_refusal": [
+  "1",
+  "point_id() read as the point_id Reference only"
+ ],
+ "Projection.premium_pp": [
+  "1",
+  "point_id() read as the point_id Reference only"
+ ],
+ "Projection.wd_as_pp": [
+  "1",
+  "point_id() read as the point_id Reference only"
+ ],
+ "Projection.misc_surplus_pp": [
+  "1",
+  "point_id() read as the point_id Reference only"
+ ],
+ "Projection.asset_share_refusal": [
+  "1",
+  "point_id() read as the point_id Reference only"
+ ],
+ "Projection.unit_price_refusal": [
+  "1",
+  "point_id() read as the point_id Reference only"
+ ],
+ "Projection.units_refusal": [
+  "1",
+  "point_id() read as the point_id Reference only"
+ ],
+ "Projection.guar_benefit_refusal": [
+  "1",
+  "point_id() read as the point_id Reference only"
+ ],
+ "Projection.guar_benefit_open": [
+  "1",
+  "point_id() read as the point_id Reference only"
+ ],
+ "Projection.bonus_supportable": [
+  "1",
+  "point_id() read as the point_id Reference only"
+ ],
+ "Projection.cost_of_bonus_pp": [
+  "1",
+  "point_id() read as the point_id Reference only"
+ ],
+ "Projection.shareholder_transfer_pp": [
+  "1",
+  "point_id() read as the point_id Reference only"
+ ],
+ "Projection.death_guar_pp": [
+  "1",
+  "point_id() read as the point_id Reference only"
+ ],
+ "Projection.claim_pp": [
+  "1",
+  "point_id() read as the point_id Reference only"
+ ],
+ "Projection.inflation_factor": [
+  "1",
+  "point_id() read as the point_id Reference only"
+ ],
+ "Projection.premiums": [
+  "1",
+  "point_id() read as the point_id Reference only"
+ ],
+ "Projection.withdrawals": [
+  "1",
+  "point_id() read as the point_id Reference only"
+ ],
+ "Projection.expenses": [
+  "1",
+  "point_id() read as the point_id Reference only"
+ ],
+ "Projection.shareholder_transfers": [
+  "1",
+  "point_id() read as the point_id Reference only"
+ ],
+ "Projection.smoothing_cost": [
+  "1",
+  "point_id() read as the point_id Reference only"
+ ],
+ "Projection.net_cf": [
+  "1",
+  "point_id() read as the point_id Reference only"
+ ]
+}
