@@ -1,7 +1,7 @@
 import os.path
 from lifelib.commands.create import create
 
-VERSION = (0, 17, 5)
+VERSION = (0, 17, 6)
 __version__ = '.'.join([str(x) for x in VERSION])
 
 
