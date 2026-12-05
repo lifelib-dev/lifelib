@@ -13,6 +13,58 @@ If you're using Anaconda, use the ``conda`` command instead::
     >>> conda update lifelib
 
 
+.. _relnotes_v0.17.6:
+
+lifelib v0.17.6 (5 December 2026)
+==================================
+
+Enhancements
+----------------
+
+This release adds seven in-force models to :mod:`~uklib`, one for
+each of its seven products: ``Term_UK_SEC``, ``CI_UK_SEC``,
+``IP_UK_SEC``, ``WOL_UK_SEC``, ``ULB_UK_SEC``, ``PA_UK_SEC`` and
+``WP_UK_SEC``. As :mod:`~uslib`'s ``_US_SEC`` models did in v0.17.3,
+each runs the library's ``_UK_S`` model for the same product from a
+valuation date, taking policies already in force there and policies
+to be written in the ten years after it, and reads the ``_UK_S``
+model's assumption tables in place, every assumption unchanged. Each
+product's page gains In-Force Implementation Notes and the new
+model's cells reference. The models are mechanics demonstrations,
+not pricing or reserving results. Their test suites hold each one to
+its ``_UK_S`` twin bit for bit, and, like uslib's, run on Python 3.13
+alone. The tests that compile the models are skipped in lifelib.
+
+Changes
+------------
+
+* :mod:`~uslib` and :mod:`~uklib` now ship ``build_sec_cy.py`` at the
+  library's root, which compiles an ``SEC`` model with modelx-cython.
+  Every ``run_sec.py`` and In-Force Implementation Notes page builds
+  with it, so a build works in lifelib and in a copy made by
+  ``lifelib.create()``.
+
+* The test suite that exports every model with ``Model.export`` and
+  checks the exported package against the model it came from now
+  covers :mod:`~uklib`'s seven ``SEC`` models as well, bringing it to
+  76 models.
+
+Bug Fixes
+------------
+
+* For a ``LEVEL`` premium policy not yet issued, that is, with a
+  negative ``duration_mth``, ``premium_pp`` returned the level premium,
+  so premiums accumulated in the account value before issue and
+  ``check_av_roll_fwd`` and ``check_margin`` failed. It now returns 0
+  before issue in :mod:`~savings`' ``CashValue_ME``,
+  ``CashValue_ME_EX1``, ``CashValue_ME_EX2``, ``CashValue_ME_EX4`` and
+  ``CashValue_SE``, in :mod:`~economic`'s ``CashValue_ME_G2PP`` and
+  ``CashValue_ME_LMM``, and in :mod:`~appliedlife`'s
+  ``IntegratedLife`` (GH202).
+
+* In :mod:`~uslib`'s term life model, footnote (B) of the
+  documentation now matches the lapse rate the model implements.
+
 .. _relnotes_v0.17.5:
 
 lifelib v0.17.5 (28 November 2026)

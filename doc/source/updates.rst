@@ -14,6 +14,13 @@ Updates
     Follow <a href="https://www.linkedin.com/company/lifelib" target="_blank">lifelib on LinkedIn</a>
     for more frequent updates.</p>
 
+* *5 December 2026:*
+  lifelib :ref:`v0.17.6<relnotes_v0.17.6>` is released.
+  Seven in-force models, one for each product of :mod:`~uklib`,
+  are added. Each runs the library's ``_UK_S`` model for the product
+  from a valuation date, projecting the policies in force there
+  together with new business.
+
 * *28 November 2026:*
   lifelib :ref:`v0.17.5<relnotes_v0.17.5>` is released.
   Two LIBOR market models are added to :mod:`~economic`,
@@ -44,6 +51,8 @@ Updates
   cover written against the statutory definition of disability, is
   added. The library is in its draft stage.
 
+.. Latest Updates End
+
 * *21 September 2026:*
   lifelib :ref:`v0.17.1<relnotes_v0.17.1>` is released.
   :mod:`~krlib`, a new library of ten reference liability cash flow
@@ -51,8 +60,6 @@ Updates
   products, including the indemnity medical cover held on 36 million
   contracts and the three other third-sector products written under the
   same statutory licence, is added. The library is in its draft stage.
-
-.. Latest Updates End
 
 * *13 September 2026:*
   lifelib :ref:`v0.17.0<relnotes_v0.17.0>` is released.
