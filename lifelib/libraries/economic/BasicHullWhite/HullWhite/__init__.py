@@ -209,6 +209,8 @@ def accum_short_rate2(i):
     """
     if i == 0:
         return np.full(scen_size, 0.0)
+    elif sigma == 0:
+        return np.full(scen_size, -np.log(mkt_zcb(i)))
     else:
         t, T = t_(i-1), t_(i)
         dt = T - t
