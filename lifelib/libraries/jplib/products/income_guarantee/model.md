@@ -212,7 +212,7 @@ the projection follows, with no formula change.
 
 | File | Contents | Provenance |
 |---|---|---|
-| `model_point_table.csv` | Nine model points indexed by `point_id`, with a `policy_id` column | `point_id = 1` is the worked example's anchor cell; premiums as set out below |
+| `model_point_table.csv` | Nine model points indexed by `point_id`, with a `policy_id` column; `pols_if_init` counts the policies in force at issue, 1.0 on every point | `point_id = 1` is the worked example's anchor cell; premiums as set out below |
 | `mort_table.csv` | 死亡保険用 table rates by sex and attained age 20-89, the range this model can read | The library's one canonical **[std]** construction, anchored on the individual rates read from the IAJ table [R1] [REG-R18]; per-row `provenance` says which rows are anchors and which are interpolated, and is identical to the row every other `jplib` product ships for the same cell |
 | `lapse_table.csv` | Annual ordinary lapse rate by policy year, five rows, the last applying to year 5 and beyond | **[std]** chassis table, reconciled to the LIAJ FY2024 個人保険 解約・失効率 of 5.6% [REG-R31]; nothing product-specific exists |
 | `rate_class_table.csv` | `class_factor` and `mix_weight` for the four rate classes | **[std]**; no carrier publishes a class differential for this product [S2] [S5] [S6] [S14] [S16] |

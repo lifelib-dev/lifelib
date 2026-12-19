@@ -1,0 +1,19 @@
+point_id,policy_id,sex,issue_age,term_type,term_y,expiry_age,renew_ceiling,sum_assured,premium_mode,living_needs,wop,reinstatement,contract_boundary,policy_count,note,duration_mth,premium_mth_pp_init,wop_waived_frac_init,cohort_frac_init,row_kind,source_policy_id,source_mth
+1,JP-TL-0001,M,30,nen,10,0,80,10000000,monthly,0,0,0,ceiling,1.0,anchor cell of the technical notes worked example,0,,0.0,1.0,twin,JP-TL-0001,0
+2,JP-TL-0002,F,30,nen,10,0,80,10000000,monthly,0,0,0,ceiling,1.0,"same cell, female: the published female rate card anchor",0,,0.0,1.0,twin,JP-TL-0002,0
+3,JP-TL-0003,M,40,sai,0,65,80,30000000,annual,0,0,0,ceiling,1.0,sai manryo to 65: never renews; sum assured at the composite ceiling,0,,0.0,1.0,twin,JP-TL-0003,0
+4,JP-TL-0004,M,35,nen,10,0,80,5000000,monthly,0,0,0,ceiling,1.0,truncation at the ceiling: four full terms then a 5-year final term to 80,0,,0.0,1.0,twin,JP-TL-0004,0
+5,JP-TL-0005,M,30,nen,10,0,80,10000000,monthly,0,0,0,current_term,1.0,anchor cell on the current_term contract boundary,0,,0.0,1.0,twin,JP-TL-0005,0
+6,JP-TL-0006,F,45,sai,0,60,80,3000000,monthly,1,0,0,ceiling,1.0,"living needs module ON, on a non-renewable term so the one-year bar bites",0,,0.0,1.0,twin,JP-TL-0006,0
+7,JP-TL-0007,M,50,nen,10,0,80,5000000,semiannual,0,1,0,ceiling,1.0,waiver of premium module ON,0,,0.0,1.0,twin,JP-TL-0007,0
+8,JP-TL-0008,M,20,nen,10,0,80,1000000,monthly,0,0,1,ceiling,1.0,reinstatement module ON; minimum issue age and minimum sum assured,0,,0.0,1.0,twin,JP-TL-0008,0
+9,JP-TL-0009,M,65,sai,0,80,80,30000000,annual,1,0,0,ceiling,1.0,"oldest issue age, shortest sai term, living needs cap exactly reached",0,,0.0,1.0,twin,JP-TL-0009,0
+10,JP-TL-0001-M130,M,30,nen,10,0,80,10000000,monthly,0,0,0,ceiling,0.446803919182696,anchor cell of the technical notes worked example,130,1823.0,0.0,0.446803919182696,derived,JP-TL-0001,130
+11,JP-TL-0001-M120,M,30,nen,10,0,80,10000000,monthly,0,0,0,ceiling,0.4666834959451412,anchor cell of the technical notes worked example,120,,0.0,0.4666834959451412,derived,JP-TL-0001,120
+12,JP-TL-0007-M64,M,50,nen,10,0,80,5000000,semiannual,0,1,0,ceiling,0.6919236387308144,waiver of premium module ON,64,2091.0,4.2592776818716656e-03,0.6919236387308144,derived,JP-TL-0007,64
+13,JP-TL-0008-M125,M,20,nen,10,0,80,1000000,monthly,0,0,1,ceiling,0.5349376901746006,reinstatement module ON; minimum issue age and minimum sum assured,125,321.0,0.0,0.5349376901746006,derived,JP-TL-0008,125
+14,JP-TL-0004-M485,M,35,nen,10,0,80,5000000,monthly,0,0,0,ceiling,4.8705260065444511e-02,truncation at the ceiling: four full terms then a 5-year final term to 80,485,15413.0,0.0,4.8705260065444511e-02,derived,JP-TL-0004,485
+15,JP-TL-0009-M170,M,65,sai,0,80,80,30000000,annual,1,0,0,ceiling,0.3520071902762642,"oldest issue age, shortest sai term, living needs cap exactly reached",170,58098.0,0.0,0.3520071902762642,derived,JP-TL-0009,170
+16,JP-TL-0005-M60,M,30,nen,10,0,80,10000000,monthly,0,0,0,current_term,0.7121653079428453,anchor cell on the current_term contract boundary,60,974.0,0.0,0.7121653079428453,derived,JP-TL-0005,60
+17,JP-TL-0001-M599,M,30,nen,10,0,80,10000000,monthly,0,0,0,ceiling,2.6231431242012104e-02,anchor cell of the technical notes worked example,599,23881.0,0.0,2.6231431242012104e-02,derived,JP-TL-0001,599
+18,JP-TL-0007-F13,M,50,nen,10,0,80,5000000,semiannual,0,1,0,ceiling,1.0,waiver of premium module ON,-13,,0.0,1.0,future,JP-TL-0007,-13

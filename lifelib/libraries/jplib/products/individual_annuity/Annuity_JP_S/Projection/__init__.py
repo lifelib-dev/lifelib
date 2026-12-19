@@ -164,6 +164,7 @@ B x 1{payment}     annuity_pp(t)               Instalment payable at the start o
 (lump sum)         commute_value_pp()          Commuted value per contract
 (dividend)         div_credit_pp(s)            契約者配当 declared at anniversary s
 (dividend)         div_acc_pp(s)               Accumulated 契約者配当 at anniversary s
+l(0)               pols_if_init()              Policies in force at issue
 l(t)               pols_if(t)                  Contracts with an obligation open
 (within month)     pols_if_at(t, timing)       BEF_DECR / BEF_LAPSE / AFT_DECR
 L(t)               lives_if(t)                 Probability the annuitant is alive
@@ -681,7 +682,7 @@ def mort_rate(t):
     annual rate the tables are stated on and the notes quote; :func:`mort_rate_mth` is the
     decrement applied to the month.
     """
-    return min(1.0, mort_be_factor(t) * mort_rate_base(t))
+    return min(mort_be_factor(t) * mort_rate_base(t), 1.0)
 
 
 def mort_rate_mth(t):
@@ -752,7 +753,7 @@ def lapse_rate(t):
             return 1.0
         if apl_engaged(d):
             return 0.0
-    return min(1.0, lapse_rate_base(t) * lapse_dyn_factor(t))
+    return min(lapse_rate_base(t) * lapse_dyn_factor(t), 1.0)
 
 
 def lapse_rate_mth(t):
@@ -1225,11 +1226,20 @@ def commute_value_pp():
 
 # --- In-force and decrements -----------------------------------------------
 
+def pols_if_init():
+    """l(0): the policies in force at issue, the model point's ``pols_if_init`` column.
+
+    1.0 on every shipped point: one contract, projected on an expected basis, and
+    the base of :func:`pols_if`.
+    """
+    return float(model_point()["pols_if_init"])
+
+
 def pols_if(t):
     """l(t): contracts with an obligation open at the **start** of policy month t.
 
-    1.0 at ``t = 0``, the frame's first row and the issue instant.  Through the deferral
-    phase the notes' recursion on the **monthly** decrements,
+    :func:`pols_if_init` at ``t = 0``, the frame's first row and the issue instant.
+    Through the deferral phase the notes' recursion on the **monthly** decrements,
     ``l(t+1) = l(t)(1 - q_m(t))(1 - w_m(t))``.  From ``t = n`` the rules change with the
     payout form: on the 確定年金 the instalments are unconditional, so ``l`` is **flat**
     through the certain period and drops to zero once the last one has been paid for a
@@ -1245,7 +1255,7 @@ def pols_if(t):
     if t < 0 or t > proj_len():
         return 0.0
     if t == 0:
-        return 1.0
+        return pols_if_init()
     if t <= n:
         return pols_if_at(t - 1, "AFT_DECR")
     base = pols_if(n) - pols_commute(n)

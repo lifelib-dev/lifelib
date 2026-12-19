@@ -1210,9 +1210,8 @@ def _marks(test):
 
 
 def test_the_test_job_runs_the_sums_bits_where_sum_adds_left_to_right():
-    """CI's ``test`` job has a step that runs, on Python 3.11 on Linux, exactly the tests
-    that reach the guard of the sums' bits, by node id, and nothing else
-    (UKLIB-SEC-PLAN.md, M15).
+    """CI's ``test`` job has a step that runs, on Python 3.11 on Linux, exactly the uklib
+    tests that reach the guard of the sums' bits, by node id (UKLIB-SEC-PLAN.md, M15).
 
     A test that holds a total to ``sum``'s last bit reaches :data:`SUMS_GUARD`, directly
     or through a function of its module, and the guard skips the rest of it where ``sum()``
@@ -1224,11 +1223,13 @@ def test_the_test_job_runs_the_sums_bits_where_sum_adds_left_to_right():
     be ``matrix.python-version == '3.11' && matrix.os == 'ubuntu-latest'``; it must run
     ``pytest`` with ``-q``, ``-rs`` and node ids alone, any other option failing, ``-k``
     and ``--deselect`` among them, and under no ``PYTEST_ADDOPTS`` or ``PYTEST_PLUGINS``,
-    the workflow's, the job's or its own, since either could leave a test out; and its node ids must be exactly the tests that
-    reach the guard, read from the sources (:func:`_guarded_tests`), each once, so that a
-    test given a guard later fails here until its node id is added.  None may carry a
-    ``cython`` or ``docutils`` mark, which the job installs nothing for.  And each must
-    make before it first reaches the guard as many assertions as
+    the workflow's, the job's or its own, since either could leave a test out; and its node
+    ids under uklib's tests must be exactly the tests that reach the guard, read from the
+    sources (:func:`_guarded_tests`), each once, so that a test given a guard later fails
+    here until its node id is added.  The step is jplib's too (JPLIB-SEC-PLAN.md J7), whose
+    node ids under jplib's tests jplib's suite holds to its own guarded tests, as this holds
+    uklib's.  None may carry a ``cython`` or ``docutils`` mark, which the job installs
+    nothing for.  And each must make before it first reaches the guard as many assertions as
     :data:`HELD_BEFORE_THE_GUARD` pins for it (:func:`_held_before`), so that on 3.11 it
     holds what rests on no ``sum``, as its skip says, and does not skip having held less.
     It skips where the workflow is absent, as from a ``lifelib.create()`` copy.
@@ -1256,7 +1257,8 @@ def test_the_test_job_runs_the_sums_bits_where_sum_adds_left_to_right():
             f"the workflow runs every step under {variable}: env: {everywhere}")
     words = shlex.split(step["run"])
     options = [word for word in words[1:] if word.startswith("-")]
-    ids = [word for word in words[1:] if not word.startswith("-")]
+    ids = [word for word in words[1:]
+           if not word.startswith("-") and word.startswith(UK_TESTS + "/")]
     assert words[:1] == ["pytest"] and sorted(options) == ["-q", "-rs"], (
         f"the 3.11 step runs {words[:1]} with the options {options}, not pytest with -q, "
         f"-rs and node ids alone: {step['run']}")

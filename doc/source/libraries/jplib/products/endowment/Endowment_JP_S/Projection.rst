@@ -138,6 +138,8 @@ Cells Descriptions
 
 .. autofunction:: loan_pp
 
+.. autofunction:: pols_if_init
+
 .. autofunction:: pols_if
 
 .. autofunction:: pols_if_pay

@@ -140,7 +140,7 @@ then fails on first evaluation.
 
 | File | Contents | Provenance |
 |---|---|---|
-| `model_point_table.csv` | 8 model points, indexed by `point_id` | point 1 is the notes' anchor cell, premium sourced [S2]; the rest **[std]** |
+| `model_point_table.csv` | 8 model points, indexed by `point_id`; `pols_if_init` counts the policies in force at issue, 1.0 on every point | point 1 is the notes' anchor cell, premium sourced [S2]; the rest **[std]** |
 | `mort_table.csv` | annual `q` by sex and attained age, 18 to ω | the library's canonical **[std]** proxy, anchored row by row to published rates [REG-R18]; see below |
 | `lapse_table.csv` | annual surrender rate by shape and policy year | SINGLE calibrated to a published four-year exit statistic [R5]; LEVEL **[std]** with no public anchor |
 | `charge_table.csv` | the shape's charge, surrender-charge, 低解約返戻金, MVA and 特別積立金 parameters | charge stack back-solved [S2]; 解約控除 and 低解約返戻金 scales sourced [S3] [S2]; MVA constants fitted to the published table [S3] |

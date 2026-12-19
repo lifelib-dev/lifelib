@@ -131,6 +131,7 @@ cumprem(d)                 cum_prem_pp(d)                       Premiums paid by
 cumprem at month u         cum_prem_pp_m(u)                     The same, by elapsed month
 u(t)                       default_rate(t)                      Premium-default rate
 (none)                     apl_active()                         Whether any cohort can exist
+l(0)                       pols_if_init()                       Policies in force at issue
 l(t)                       pols_if(t)                           In force at the start of month t
 (within-month)             pols_if_at(t, timing)                BEF_DECR/BEF_LAPSE/BEF_SPIKE/...
 (paying cohort)            pols_if_pay(t)                       In force and paying premium
@@ -695,7 +696,7 @@ def mort_rate(t):
     """
     if age(t) >= omega_age():
         return 1.0
-    return min(1.0, mort_rate_base(t) * mort_be_factor())
+    return min(mort_rate_base(t) * mort_be_factor(), 1.0)
 
 
 def mort_rate_mth(t):
@@ -788,7 +789,7 @@ def lapse_rate(t):
     that does not — and keeping them apart is the same ruling this library makes for the
     renewal decline in ``Term_JP_S``.
     """
-    return min(1.0, lapse_rate_base(t) * lapse_dyn_factor(t))
+    return min(lapse_rate_base(t) * lapse_dyn_factor(t), 1.0)
 
 
 def lapse_rate_mth(t):
@@ -824,7 +825,7 @@ def lapse_spike_rate(t):
     """
     if prem_term() <= 0 or is_paid_up(t) or t != prem_period_months():
         return 0.0
-    return min(1.0, lapse_spike())
+    return min(lapse_spike(), 1.0)
 
 
 def disc_factor():
@@ -1366,10 +1367,19 @@ def pols_pay_bef_decr(t):
     return pols_if_pay(t) - pols_default(t)
 
 
+def pols_if_init():
+    """l(0): the policies in force at issue, the model point's ``pols_if_init`` column.
+
+    1.0 on every shipped point: one policy, projected on an expected basis.  They
+    enter the paying cohort, :func:`pols_if_pay`; the 自動振替貸付 cohorts open empty.
+    """
+    return float(model_point()["pols_if_init"])
+
+
 def pols_if_pay(t):
     """The premium-paying cohort in force at the **start** of policy month t.
 
-    ``pols_if_pay(0) = 1`` and
+    ``pols_if_pay(0) = pols_if_init()`` and
     ``pols_if_pay(t + 1) = pols_pay_bef_decr(t)(1 - q_m)(1 - w_m)(1 - s)``, the monthly
     decrements plus the one-off cliff spike in the month it fires.  Equal to
     :func:`pols_if` in the base run, where no policy ever enters the APL state.
@@ -1377,7 +1387,7 @@ def pols_if_pay(t):
     if t < 0 or t >= proj_len():
         return 0.0
     if t == 0:
-        return 1.0
+        return pols_if_init()
     return (pols_pay_bef_decr(t - 1) * (1.0 - mort_rate_mth(t - 1))
             * (1.0 - lapse_rate_mth(t - 1))
             * (1.0 - lapse_spike_rate(t - 1)))

@@ -783,10 +783,10 @@ refusals of a value outside its range keep any NaN from reaching them.
 
 ### Speed
 
-`python tools/bench_sec_cy.py whole_life` builds the model into a temporary directory, or
-takes a build with `--build`, and times one block run on three engines: modelx, the export
-and the compiled model. Each engine runs the committed table repeated, in a process of its
-own, as `run_sec.py --block` runs a block, each point projected and then released.
+`python tools/bench_sec_cy.py uslib/whole_life` builds the model into a temporary directory,
+or takes a build with `--build`, and times one block run on three engines: modelx, the
+export and the compiled model. Each engine runs the committed table repeated, in a process
+of its own, as `run_sec.py --block` runs a block, each point projected and then released.
 `net_cf` is `net_cf(t)` summed over the frame, the projection alone, as
 `basiclife/BasicTerm_SC` is timed on its `pv_net_cf()`; `result_cf` is the report
 `run_sec.py` prints, which builds a DataFrame for each point. Each time is the fastest of

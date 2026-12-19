@@ -156,6 +156,7 @@ parameter in it:
 | `disch_rider` | bool — がん退院一時金 | false |
 | `repeat_conditioned` | bool — second and later payments require treatment | false |
 | `issue_date` | date | — |
+| `pols_if_init` | float — policies issued; `pols_if_init()` is it times `1 − void_prob()` | 1.0 |
 
 `premium` is an **input, not a computed quantity**, and on this product that is a stronger
 statement than on any other in the library. No carrier publishes a rate table for a cancer
@@ -173,7 +174,7 @@ its being a market rate.
 
 | Variable | Description | Updated |
 |---|---|---|
-| `pols_healthy(t)` | In force at the start of month `t` and **never diagnosed with an 悪性新生物**; `pols_healthy(0) = 1` | monthly recursion |
+| `pols_healthy(t)` | In force at the start of month `t` and **never diagnosed with an 悪性新生物**; `pols_healthy(0) = pols_if_init()` | monthly recursion |
 | `pols_locked(t)` | In force, diagnosed, **within `C` months of the last payment trigger** | monthly recursion |
 | `pols_open(t)` | In force, diagnosed, cycle expired, eligible for a repeat payment | monthly recursion |
 | `pols_cancer(t)` | `pols_locked(t) + pols_open(t)` — the diagnosed in-force population | derived |

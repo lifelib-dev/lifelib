@@ -148,6 +148,8 @@ Cells Descriptions
 
 .. autofunction:: pols_apl_new
 
+.. autofunction:: pols_if_init
+
 .. autofunction:: pols_payer
 
 .. autofunction:: pols_if_apl

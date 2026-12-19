@@ -212,7 +212,7 @@ per model**.
 
 | File | Contents | Provenance |
 |---|---|---|
-| `model_point_table.csv` | 10 model points, indexed by `point_id` | **[std]** cells; the anchor's premium is sourced [S4] |
+| `model_point_table.csv` | 10 model points, indexed by `point_id`; `pols_if_init` counts the policies in force at issue, 1.0 on every point | **[std]** cells; the anchor's premium is sourced [S4] |
 | `mort_table.csv` | `mort_rate` by `sex` and attained `age` | **[std]** construction anchored on quoted rates [REG-R18] [R1] |
 | `lapse_table.csv` | base `lapse_rate` by `policy_year` | **[std]**; industry bound only [R12] [REG-R31] |
 

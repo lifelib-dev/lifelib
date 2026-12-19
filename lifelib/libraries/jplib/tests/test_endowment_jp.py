@@ -519,7 +519,7 @@ def test_the_education_cell_is_the_worked_examples_second_cell(endowment):
     assert (p.policy_term(), p.prem_term()) == (22, 17)
     assert p.premium_pp() == 108_564.0
     assert p.premium_pp() * p.prem_term() == 1_845_588.0
-    assert p.schedule_id() == "S_0_1"
+    assert p.schedule_id() == "staged_0_1"
     assert p.waiver() is True
     assert p.benefit_schedule() == EDU_SCHEDULE
     assert p.surr_charge_pp(0) == pytest.approx(27_141.0, abs=YEN)   # anniversary 0
@@ -847,7 +847,7 @@ def test_the_maturity_benefit_is_certain_not_a_decrement(endowment):
     closing instant is the anniversary ``n``, not across the whole final policy year.
     """
     names = set(endowment.Projection.cells) | set(endowment.Projection.refs)
-    for absent in ("omega_age", "terminal_age", "maturity_rate", "pols_if_init"):
+    for absent in ("omega_age", "terminal_age", "maturity_rate"):
         assert absent not in names, f"{absent} is whole life chassis tail machinery"
     for point_id in endowment.Data.model_point_table().index:
         p = endowment.Projection[point_id]
@@ -1165,22 +1165,23 @@ def test_each_staged_benefit_reduces_the_surrender_value_by_its_own_amount(endow
 
 
 def test_the_staged_schedule_is_data(endowment):
-    """The J grid — one payment of 100%, then maturity — runs without touching the code.
+    """The ``single_18`` grid — one payment of 100%, then maturity — runs without touching
+    the code.
 
     Observed designs run from a single 100% payment to four payments of 100% each, so an
     implementation that hard-codes a shape is modelling one carrier.  The 満期保険金 is never
     a schedule row: it is always present on both cells and held separately, so a schedule
     with no rows at all still matures.
     """
-    j = endowment.Projection[3]
-    assert j.schedule_id() == "J"
-    assert j.benefit_schedule() == {18: 1.00}      # anniversary 18 = the month t = 215
-    assert j.claims(215, "STAGED") == pytest.approx(
-        j.sum_assured() * j.pols_surv(215), rel=1e-12)
-    assert all(j.claims(t, "STAGED") == 0.0 for t in range(264) if t != 215)
-    assert j.claims(263, "MATURITY") == pytest.approx(618_750.47, abs=YEN)
-    assert j.henreiritsu() == pytest.approx(2_000_000.0 / 1_845_588.0, rel=1e-12)
-    assert j.check_pol_val_terminal() is True
+    single = endowment.Projection[3]
+    assert single.schedule_id() == "single_18"
+    assert single.benefit_schedule() == {18: 1.00}   # anniversary 18 = the month t = 215
+    assert single.claims(215, "STAGED") == pytest.approx(
+        single.sum_assured() * single.pols_surv(215), rel=1e-12)
+    assert all(single.claims(t, "STAGED") == 0.0 for t in range(264) if t != 215)
+    assert single.claims(263, "MATURITY") == pytest.approx(618_750.47, abs=YEN)
+    assert single.henreiritsu() == pytest.approx(2_000_000.0 / 1_845_588.0, rel=1e-12)
+    assert single.check_pol_val_terminal() is True
 
     # schedule_id "none" is a product fact, not a missing value: no rows, still matures.
     anchor = endowment.Projection[1]
@@ -1256,7 +1257,7 @@ def test_henreiritsu_is_a_contractual_ratio_not_a_model_output_ratio(endowment):
                      / df["premiums"].sum())
         assert abs(p.henreiritsu() - projected) > 0.05
     # Points 2 and 3 differ only in their schedule, and the ratio follows the schedule:
-    # the S grid pays 110% of S in staged benefits against the J grid's 100%.
+    # the staged_0_1 grid pays 110% of S in staged benefits against single_18's 100%.
     assert endowment.Projection[2].henreiritsu() > endowment.Projection[3].henreiritsu()
 
 
@@ -1797,7 +1798,11 @@ def test_the_shipped_tables_mark_their_own_provenance():
     on that file is the one asserted against here — the ratio must vary with age.
     """
     parent = MODEL_DIR.parent
-    assert {p.name for p in parent.iterdir() if p.suffix == ".csv"} == {
+    # An SEC model shares the directory and reads its own inputs beside these
+    # (JPLIB-SEC-PLAN.md J1), so the S model's must be present, as uslib's and uklib's
+    # product modules ask; that every CSV here is read by some model in the directory is
+    # the conventions suite's check.
+    assert {p.name for p in parent.iterdir() if p.suffix == ".csv"} >= {
         "model_point_table.csv", "mort_table.csv", "lapse_table.csv",
         "benefit_schedule_table.csv"}
 
@@ -1819,10 +1824,10 @@ def test_the_shipped_tables_mark_their_own_provenance():
     assert female[30] == 0.00037 and female[59] == 0.00342
 
     schedule = pd.read_csv(parent / "benefit_schedule_table.csv")
-    assert set(schedule["schedule_id"]) == {"S_0_1", "J"}
-    s_grid = schedule[schedule["schedule_id"] == "S_0_1"]
+    assert set(schedule["schedule_id"]) == {"staged_0_1", "single_18"}
+    staged = schedule[schedule["schedule_id"] == "staged_0_1"]
     # The key column is ``k``, the anniversary in years, not the projection's month ``t``.
-    assert dict(zip(s_grid["k"], s_grid["benefit_pct"])) == EDU_SCHEDULE
+    assert dict(zip(staged["k"], staged["benefit_pct"])) == EDU_SCHEDULE
     assert schedule["benefit_pct"].max() <= 1.0
 
 
@@ -1899,7 +1904,7 @@ def test_the_model_point_table_covers_both_cells_and_every_module(endowment):
     assert list(table.index) == list(range(1, 10))
     assert set(table["cell"]) == {"endowment", "education"}
     assert list(table.loc[[1, 2], "policy_id"]) == ["EN-JP-0001", "EN-JP-0002"]
-    assert set(table["schedule_id"]) == {"none", "S_0_1", "J"}
+    assert set(table["schedule_id"]) == {"none", "staged_0_1", "single_18"}
     assert (table["apl_default_mult"] > 0).sum() == 1
     assert (table["pol_loan_util"] > 0).sum() == 1
     assert (table["wv_frac"] < 1).sum() == 1
@@ -1907,3 +1912,91 @@ def test_the_model_point_table_covers_both_cells_and_every_module(endowment):
     assert table["dyn_lapse"].sum() == 1
     assert (table["prem_term"] < table["policy_term"]).sum() == 5   # points 2-5 and 7
     assert bool(table["waiver"].any()) and not bool(table["waiver"].all())
+
+
+# ---------------------------------------------------------------------------
+# The count in force at issue
+
+#: ``result_pols()``'s count columns, each the point's count times the shipped point's.
+#: Every other column of it is a rate or a per-policy value, and the shipped point's.
+_COUNT_COLUMNS = ("pols_if", "pols_if_pay", "pols_wv", "pols_death", "pols_ph_decr",
+                  "pols_waived", "pols_ph_term", "pols_surv", "pols_lapse", "pols_maturity")
+
+
+def _counted_copy(tmp_path, counts):
+    """The model read from a copy of the product in ``tmp_path`` whose points count as
+    ``counts``, ``{point_id: count}``, says, every other point the shipped 1.0."""
+    import csv
+    import shutil
+
+    shutil.copytree(MODEL_DIR, tmp_path / MODEL_DIR.name,
+                    ignore=shutil.ignore_patterns("__pycache__"))
+    for path in MODEL_DIR.parent.glob("*.csv"):
+        shutil.copy(path, tmp_path / path.name)
+    with open(tmp_path / "model_point_table.csv", newline="", encoding="utf-8") as f:
+        rows = list(csv.reader(f))
+    column = rows[0].index("pols_if_init")
+    for row in rows[1:]:
+        if int(row[0]) in counts:
+            row[column] = repr(counts[int(row[0])])
+    with open(tmp_path / "model_point_table.csv", "w", newline="",
+              encoding="utf-8") as f:
+        csv.writer(f, lineterminator="\n").writerows(rows)
+    model = mx.read_model(tmp_path / MODEL_DIR.name, name="Endowment_JP_S_count")
+    assert model.Data.input_dir().resolve() == tmp_path.resolve()
+    return model
+
+
+def _assert_scaled(shipped, counted, count):
+    """``counted``, a point of a copy counting ``count``, against ``shipped``, that point as
+    it ships: every column of ``result_cf()`` and the count columns of ``result_pols()``,
+    exactly ``count`` times the shipped point's; the other columns, the shipped point's
+    exactly; and every ``check_*`` holding.  A count of 2.0 or 0.5, a power of two, scales a
+    value that scales without a rounding.
+    """
+    import numpy as np
+
+    for report in ("result_cf", "result_pols"):
+        ds, dc = getattr(shipped, report)(), getattr(counted, report)()
+        assert list(dc.columns) == list(ds.columns), report
+        assert list(dc.index) == list(ds.index), report
+        if report == "result_pols":
+            assert set(_COUNT_COLUMNS) <= set(ds.columns)
+        for column in ds.columns:
+            if report == "result_pols" and column not in _COUNT_COLUMNS:
+                factor = 1.0
+            else:
+                factor = count
+            got = dc[column].to_numpy(dtype=float)
+            want = factor * ds[column].to_numpy(dtype=float)
+            exact = (got == want) | (np.isnan(got) & np.isnan(want))
+            assert exact.all(), (report, column, list(ds.index[~exact][:5]))
+    checks = [name for name, cells in counted.cells.items()
+              if name.startswith("check_") and not cells.parameters]
+    assert checks and all(getattr(counted, name)() is True for name in checks), checks
+
+
+def test_the_count_in_force_at_issue_is_the_model_point_column(endowment, tmp_path):
+    """``pols_if_init()`` reads the model point table's ``pols_if_init`` column, the
+    policies the projection starts from, and every count and cash flow follows it.
+
+    The column is the float 1.0 on every shipped point, so a count written as a literal
+    would give the same numbers there.  A copy counting 2.0 on point 1 and 0.5 on point 2
+    tells them apart, point by point (:func:`_assert_scaled`).  The SEC model's harness
+    renames the column ``policy_count`` (JPLIB-SEC-PLAN.md D5).
+    """
+    table = endowment.Data.model_point_table()
+    assert str(table["pols_if_init"].dtype) == "float64"
+    assert table["pols_if_init"].tolist() == [1.0] * len(table)
+    shipped_counts = [endowment.Projection[p].pols_if_init() for p in table.index]
+    assert all(type(x) is float and x == 1.0 for x in shipped_counts)
+
+    counts = {1: 2.0, 2: 0.5}
+    model = _counted_copy(tmp_path, counts)
+    try:
+        for point, count in counts.items():
+            p = model.Projection[point]
+            assert p.pols_if_init() == count and p.pols_if(0) == count
+            _assert_scaled(endowment.Projection[point], p, count)
+    finally:
+        model.close()

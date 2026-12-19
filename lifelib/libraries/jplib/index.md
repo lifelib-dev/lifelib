@@ -93,43 +93,96 @@ uslib takes `MYGA` and `RILA` and uklib takes `IP` and `ULB` from the trade's ow
 Japanese products have no Latin short form in circulation. So the pairing of model to product is
 written down here and in `tests/jp_registry.py` rather than inferred.
 
+Each product carries a second model, `<short name>_JP_SEC`, derived from its `_S` model, as
+each of [uslib](../uslib/index.md)'s and [uklib](../uklib/index.md)'s products does. `E` is for
+running **in force**: `t` counts months from a valuation date shared by every model point, and a
+model point may be a policy issued at that date, one already in force at it, in any month of its
+policy year, or one written after it, as in `basiclife/BasicTerm_SE`. `C` is for compiling, as
+`basiclife/BasicTerm_SC` does, a step each model has taken. On the `_S` model's points,
+each projected from its issue, an `_SEC` model reproduces its `_S` model cell by cell; and a
+point restated in force at any month continues the `_S` projection from that month, opened with
+the state the `_S` model carries into it, its expenses apart, which inflate from the valuation
+date. Each `model-sec.md` says what running in force changes. `Term_JP_SEC` is the first: it
+runs in force, and compiles, as `IncomeTerm_JP_SEC`, `Medical_JP_SEC`, `WholeLife_JP_SEC`,
+`Endowment_JP_SEC`, `Cancer_JP_SEC`, `FXWholeLife_JP_SEC`, `LTC_JP_SEC` and `Annuity_JP_SEC` do
+after it, `WholeLife_JP_SEC` carrying each 自動振替貸付 cohort and every loan balance as
+history, `Endowment_JP_SEC` the policies whose premiums the 契約者's death waived as a count
+strand of their own and its loan balance as history, `Cancer_JP_SEC` the diagnosed lives still
+inside each two-year cycle as history, `FXWholeLife_JP_SEC` the 積立金, its 予定利率 benchmark,
+the ratchet's 増加死亡保険金額, the 自動振替貸付 cohort and its advance and the yen paid at
+issue as history, `LTC_JP_SEC` each 介護年金 cohort in payment, by the months since its
+介護年金支払基準日, as history, and `Annuity_JP_SEC`, in its deferral or its payout, the
+基本年金額 struck at the 年金支払開始日, the annuitant's survival and the basis fixed at issue
+as history. So every product has its in-force model, and every one compiles.
+
+**Compiled speed.** Each `_SEC` model's `model-sec.md` records what compiling buys, timed by
+`tools/bench_sec_cy.py`: one block of the committed model points repeated, each engine in a
+process of its own, the fastest of three runs, the tool run until three of its runs had every
+engine's run start below a 1-minute load of 2. The figures below are `net_cf(t)` summed over
+each point's frame, the projection alone, in milliseconds a point, each the median of those
+three runs, and the ratios are each page's own, the median of its three runs' ratios. All
+nine were timed on a 4-CPU Linux machine between 2026-12-01 and 2026-12-15, four of them
+beside other work, on a CPU that reported 2.10 GHz, or 2.30 GHz for `FXWholeLife_JP_SEC` and
+`LTC_JP_SEC`, as each `model-sec.md` records, so the figures compare engines within a row
+better than products across rows. The export is the model as plain Python, `modelx`'s
+export, before compiling; `modelx` is the `_SEC` model itself. Compiled, a point of medical
+costs the most, over frames that average 606 months, each month carrying the two limbs'
+rooms and ledgers, four sums over a band's stays and the riders' ledgers. In modelx a point
+of nursing care costs the most, over frames that average 600 months, each month carrying the
+active share, the four ledgers' shares with their entrants and terminations, and the
+annuity cohorts in payment, each on its care-state survival, up to 108 months of it. As the
+export, the two cost about the same.
+
+| Product | Model | Compiled | Export | modelx | Compiled vs export | Compiled vs modelx |
+|---|---|---|---|---|---|---|
+| term life (定期保険) | [`Term_JP_SEC`](products/term_life/model-sec.md) | 0.819 ms | 11.3 ms | 274 ms | 13.9× | 341× |
+| survivor income term (収入保障保険) | [`IncomeTerm_JP_SEC`](products/income_guarantee/model-sec.md) | 0.171 ms | 2.14 ms | 70.0 ms | 12.6× | 409× |
+| whole life (終身保険) | [`WholeLife_JP_SEC`](products/whole_life/model-sec.md) | 1.43 ms | 20.2 ms | 662 ms | 13.8× | 458× |
+| endowment (養老保険) | [`Endowment_JP_SEC`](products/endowment/model-sec.md) | 0.340 ms | 4.02 ms | 121 ms | 12.1× | 363× |
+| FX whole life (外貨建終身保険) | [`FXWholeLife_JP_SEC`](products/fx_whole_life/model-sec.md) | 1.09 ms | 11.2 ms | 405 ms | 10.4× | 366× |
+| medical (医療保険) | [`Medical_JP_SEC`](products/medical/model-sec.md) | 2.97 ms | 27.6 ms | 616 ms | 9.3× | 207× |
+| cancer (がん保険) | [`Cancer_JP_SEC`](products/cancer/model-sec.md) | 1.89 ms | 22.7 ms | 807 ms | 12.1× | 424× |
+| nursing care (介護保険) | [`LTC_JP_SEC`](products/nursing_care/model-sec.md) | 1.46 ms | 27.3 ms | 1,030 ms | 18.7× | 703× |
+| individual annuity (個人年金保険) | [`Annuity_JP_SEC`](products/individual_annuity/model-sec.md) | 0.352 ms | 3.88 ms | 162 ms | 11.0× | 460× |
+
 **Protection**
 
 | Product | Model | Grid | Representative design |
 |---|---|---|---|
-| [term life (定期保険)](products/term_life/index.md) | `Term_JP_S` | monthly | 平準定期保険, 無配当, 無解約返戻金型: one decrement carrying both 死亡保険金 and 高度障害保険金 at the same sum assured, and **年満了 更新型** (*nen-manryō kōshin-gata*, a fixed-year term that auto-renews) — the term renews at attained-age rates to a ceiling of 80, which is what makes the liability longer than the term |
-| [survivor income term (収入保障保険)](products/income_guarantee/index.md) | `IncomeTerm_JP_S` | monthly | A **death** benefit paid as a level 年金月額 to a fixed expiry date, so the total falls month by month, floored by the 最低支払保証期間 — which is implemented as a *term extension*, not a benefit floor, and so carries the projection past policy expiry. On the 定期保険 chassis, with 非喫煙者優良体 rate classes |
+| [term life (定期保険)](products/term_life/index.md) | `Term_JP_S`, `Term_JP_SEC` | monthly | 平準定期保険, 無配当, 無解約返戻金型: one decrement carrying both 死亡保険金 and 高度障害保険金 at the same sum assured, and **年満了 更新型** (*nen-manryō kōshin-gata*, a fixed-year term that auto-renews) — the term renews at attained-age rates to a ceiling of 80, which is what makes the liability longer than the term |
+| [survivor income term (収入保障保険)](products/income_guarantee/index.md) | `IncomeTerm_JP_S`, `IncomeTerm_JP_SEC` | monthly | A **death** benefit paid as a level 年金月額 to a fixed expiry date, so the total falls month by month, floored by the 最低支払保証期間 — which is implemented as a *term extension*, not a benefit floor, and so carries the projection past policy expiry. On the 定期保険 chassis, with 非喫煙者優良体 rate classes |
 
 **Savings**
 
 | Product | Model | Grid | Representative design |
 |---|---|---|---|
-| [whole life (終身保険)](products/whole_life/index.md) | `WholeLife_JP_S` | monthly | Level-premium 終身保険, 無配当, carrying the policy reserve (*hokenryō tsumitatekin*, 保険料積立金) and the surrender value (*kaiyaku henreikin*, 解約返戻金) — the **base chassis** for the two below. The suppressed-surrender-value form (*tei-kaiyaku-henreikin-gata*, **低解約返戻金型**) suppresses the surrender value during the premium-paying period and steps it up at 払込満了: a cliff, not a curve. The automatic premium loan (*jidō furikae kashitsuke*, 自動振替貸付) is a modelled state |
-| [endowment (養老保険)](products/endowment/index.md) | `Endowment_JP_S` | monthly | 死亡保険金 = 満期保険金 over a fixed term, on the 終身保険 chassis; plus a **学資保険** cell whose premium waiver (*hokenryō haraikomi menjo*, 保険料払込免除) runs on the death of the policyholder (*keiyakusha*, 契約者) — a decrement on a life who is not the insured, with no analogue anywhere in the sister libraries |
-| [FX whole life (外貨建終身保険)](products/fx_whole_life/index.md) | `FXWholeLife_JP_S` | monthly | 米ドル建 積立利率変動型 on the 終身保険 chassis, with three layers on top: a declared crediting rate over a guaranteed floor, 解約控除 plus MVA (市場価格調整) on surrender, and the currency itself. A **特定保険契約** under 保険業法第300条の2, and the library's one product projected in a currency other than yen |
+| [whole life (終身保険)](products/whole_life/index.md) | `WholeLife_JP_S`, `WholeLife_JP_SEC` | monthly | Level-premium 終身保険, 無配当, carrying the policy reserve (*hokenryō tsumitatekin*, 保険料積立金) and the surrender value (*kaiyaku henreikin*, 解約返戻金) — the **base chassis** for the two below. The suppressed-surrender-value form (*tei-kaiyaku-henreikin-gata*, **低解約返戻金型**) suppresses the surrender value during the premium-paying period and steps it up at 払込満了: a cliff, not a curve. The automatic premium loan (*jidō furikae kashitsuke*, 自動振替貸付) is a modelled state |
+| [endowment (養老保険)](products/endowment/index.md) | `Endowment_JP_S`, `Endowment_JP_SEC` | monthly | 死亡保険金 = 満期保険金 over a fixed term, on the 終身保険 chassis; plus a **学資保険** cell whose premium waiver (*hokenryō haraikomi menjo*, 保険料払込免除) runs on the death of the policyholder (*keiyakusha*, 契約者) — a decrement on a life who is not the insured, with no analogue anywhere in the sister libraries |
+| [FX whole life (外貨建終身保険)](products/fx_whole_life/index.md) | `FXWholeLife_JP_S`, `FXWholeLife_JP_SEC` | monthly | 米ドル建 積立利率変動型 on the 終身保険 chassis, with three layers on top: a declared crediting rate over a guaranteed floor, 解約控除 plus MVA (市場価格調整) on surrender, and the currency itself. A **特定保険契約** under 保険業法第300条の2, and the library's one product projected in a currency other than yen |
 
 **Third sector (第三分野)**
 
 | Product | Model | Grid | Representative design |
 |---|---|---|---|
-| [medical (医療保険)](products/medical/index.md) | `Medical_JP_S` | monthly | The **third-sector chassis**: the daily hospitalization benefit (*nyūin kyūfukin nichigaku*, 入院給付金日額) with a 60日 per-hospitalization cap and a 通算1,095日 lifetime cap, 手術給付金 at a multiple of the daily amount, and 先進医療特約. The limits are the model — a projection that pays the daily amount without them is not this product |
-| [cancer (がん保険)](products/cancer/index.md) | `Cancer_JP_S` | monthly | Deltas off 医療保険: a **90-day 免責期間** (*menseki kikan*, waiting period) before cover starts, a repeating がん診断一時金 on a stated cycle, がん入院給付金 with **no day limit** at all, 上皮内新生物 as a reduced second tier, and treatment-month benefits. Needs a post-diagnosis survival model, which a medical model does not |
-| [nursing care (介護保険)](products/nursing_care/index.md) | `LTC_JP_S` | monthly | Deltas off 医療保険, but structurally a **three-state** model — healthy / in care / dead — with the care state absorbing and carrying its own mortality. The trigger is the public scheme's own 要介護 grading, so the benefit definition is a statute's, not a carrier's |
+| [medical (医療保険)](products/medical/index.md) | `Medical_JP_S`, `Medical_JP_SEC` | monthly | The **third-sector chassis**: the daily hospitalization benefit (*nyūin kyūfukin nichigaku*, 入院給付金日額) with a 60日 per-hospitalization cap and a 通算1,095日 lifetime cap, 手術給付金 at a multiple of the daily amount, and 先進医療特約. The limits are the model — a projection that pays the daily amount without them is not this product |
+| [cancer (がん保険)](products/cancer/index.md) | `Cancer_JP_S`, `Cancer_JP_SEC` | monthly | Deltas off 医療保険: a **90-day 免責期間** (*menseki kikan*, waiting period) before cover starts, a repeating がん診断一時金 on a stated cycle, がん入院給付金 with **no day limit** at all, 上皮内新生物 as a reduced second tier, and treatment-month benefits. Needs a post-diagnosis survival model, which a medical model does not |
+| [nursing care (介護保険)](products/nursing_care/index.md) | `LTC_JP_S`, `LTC_JP_SEC` | monthly | Deltas off 医療保険, but structurally a **three-state** model — healthy / in care / dead — with the care state absorbing and carrying its own mortality. The trigger is the public scheme's own 要介護 grading, so the benefit definition is a statute's, not a carrier's |
 
 **Annuity**
 
 | Product | Model | Grid | Representative design |
 |---|---|---|---|
-| [individual annuity (個人年金保険)](products/individual_annuity/index.md) | `Annuity_JP_S` | monthly | 定額個人年金保険: accumulation to the annuitisation proceeds (*nenkin genshi*, 年金原資), then a 10年確定年金 payout, with the tax-qualification rider (*zeisei tekikaku tokuyaku*, 税制適格特約) attached. **Two standard tables in one model** — 死亡保険用 in deferral, 年金開始後用 in payment — and using one for both is a pitfall the tests assert against |
+| [individual annuity (個人年金保険)](products/individual_annuity/index.md) | `Annuity_JP_S`, `Annuity_JP_SEC` | monthly | 定額個人年金保険: accumulation to the annuitisation proceeds (*nenkin genshi*, 年金原資), then a 10年確定年金 payout, with the tax-qualification rider (*zeisei tekikaku tokuyaku*, 税制適格特約) attached. **Two standard tables in one model** — 死亡保険用 in deferral, 年金開始後用 in payment — and using one for both is a pitfall the tests assert against |
 
 (jplib-one-shape)=
 
 ### One shape, enforced
 
 Every model has the same two Spaces — `Data` reads the input CSVs once per model, and
-`Projection` is parameterized by `point_id` — with inputs as **external** CSVs beside `run.py`,
-so the model folder holds formulas and nothing else. `Projection`'s docstring carries the mapping
-from the technical notes' actuarial symbols to the cells names.
+`Projection` is parameterized by `point_id`, or by its position, `idx`, in an `_SEC` model —
+with inputs as **external** CSVs beside `run.py`, so the model folder holds formulas and
+nothing else. `Projection`'s docstring carries the mapping from the technical notes' actuarial
+symbols to the cells names.
 
 That shape is asserted rather than merely described: `tests/test_model_conventions_jp.py` applies
 it to every model in the registry, and each model additionally has its own test module for its
@@ -255,10 +308,12 @@ or read it and take the cash flow statement:
 >>> model.Projection[1].result_cf()
 ```
 
-`Projection` takes a `point_id`; `Projection[1]` is each model's worked-example anchor cell.
-`result_cf()` returns a tidy `DataFrame` indexed by `t` with one column per cash flow line.
+`Projection` takes a `point_id`; `Projection[1]` is each `_S` model's worked-example anchor
+cell, whose twin an `_SEC` model's `Projection`, keyed by the row's position, `idx`, holds at
+`Projection[0]`. `result_cf()` returns a tidy `DataFrame` indexed by `t` with one column per
+cash flow line.
 
-The time index `t` is 0-based and, in every model of this library, counts **policy months**:
+The time index `t` is 0-based and, in every `_S` model of this library, counts **policy months**:
 `t = 0` is the issue month of a policy projected from issue, month `t` runs from time `t` to
 time `t + 1`, and the attained age is `age_at_entry + duration(t)` with
 `duration(t) = t // 12`. `proj_len()` is the number of months from `t = 0`, i.e. the
@@ -267,7 +322,9 @@ exclusive end of the frame: `result_cf()` covers `t = t_first, ..., proj_len() -
 point. This is lifelib's own convention (`basiclife/BasicTerm_S`,
 `savings/CashValue_SE`: `for t in range(proj_len())`). A contractual policy year is the
 1-based label `duration(t) + 1` and is derived, never indexed by;
-`tests/test_model_conventions_jp.py` asserts the frame rule for every model point.
+`tests/test_model_conventions_jp.py` asserts the frame rule for every model point. An `_SEC`
+model counts `t` from its valuation date instead, the same month for every model point, and its
+`model-sec.md` sets out the two clocks.
 
 Where a product's own construction is annual — a policy value defined at the
 年単位の契約応当日, a staged benefit schedule, a loan balance capitalised once a year — it keeps
@@ -299,18 +356,24 @@ python -m pytest tests -q
   - The liability cash flow model on paper: state variables, recursions, processing order, worked example.
 * - `products/<product>/model.md`
   - How the model implements those notes — what was standardized, what diverges, what the tests cover.
+* - `products/<product>/model-sec.md`
+  - Where the product has an `_SEC` model: how it extends the `_S` one — the in-force interface, the two clocks, the departures — and, once it compiles, the compiled model.
 * - `products/<product>/sources.md`
   - Every source the product's documents cite, with URLs, access dates and retrieval status.
 * - `products/<product>/<Model>/`
   - The modelx model itself. Formulas only — no embedded data.
 * - `products/<product>/*.csv`
-  - The model's inputs, external to the model folder so they can be edited or swapped in place.
+  - The model's inputs, external to the model folder so they can be edited or swapped in place. An `_SEC` model reads the same tables and its own `model_point_table_sec.csv`, with any `*_sec.csv` companion, such as term life's pool of lapses open to 復活 (*fukkatsu*, reinstatement), each generated from the `_S` model and its inputs and checked against them by the tests.
 * - `products/<product>/run.py`
-  - Reads the model and prints its cash flow statement.
+  - Reads the model and prints its cash flow statement. `run_sec.py` does the same for an `_SEC` model, for one model point or the whole block, and `--cython` runs the compiled model.
+* - `products/<product>/sample_sec.py`, `spec_sec.py`
+  - mx2cy's two inputs for compiling an `_SEC` model: the sample run that types each cell, and the size of each cell's cache.
+* - `build_sec_cy.py`
+  - The build tool for the `_SEC` models, at the library's root, so that it goes wherever the library goes, into lifelib and into a `lifelib.create()` copy: it exports a model, compiles it with modelx-cython from its `sample_sec.py` and `spec_sec.py`, and checks the build. `python build_sec_cy.py <product>`, from the library's folder, builds it in place, and `run_sec.py --cython` builds with it where no build is current.
 * - `references/`
   - The cross-product regulatory and actuarial bibliography, cited as `[REG-R#]`.
 * - `tests/`
-  - One module per model for its worked example and invariants, plus `test_model_conventions_jp.py` for the house style, and `jp_registry.py` carrying the model registry.
+  - One module per model for its worked example and invariants, plus `test_model_conventions_jp.py` for the house style, `jp_registry.py` carrying the model registry, and `jp_sec_support.py`, the comparisons and the generator the `_SEC` tests share.
 * - `_research/`
   - The raw research notes every citation traces back to. Provenance, not documentation — kept in the source repository, neither rendered nor packaged with lifelib.
 ```

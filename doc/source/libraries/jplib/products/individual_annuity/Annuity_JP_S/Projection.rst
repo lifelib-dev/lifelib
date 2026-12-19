@@ -144,6 +144,8 @@ Cells Descriptions
 
 .. autofunction:: commute_value_pp
 
+.. autofunction:: pols_if_init
+
 .. autofunction:: pols_if
 
 .. autofunction:: pols_if_at

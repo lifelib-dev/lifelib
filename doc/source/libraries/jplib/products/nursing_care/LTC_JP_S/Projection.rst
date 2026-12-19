@@ -106,6 +106,8 @@ Cells Descriptions
 
 .. autofunction:: inc_rate_n_mth
 
+.. autofunction:: pols_if_init
+
 .. autofunction:: pols_act
 
 .. autofunction:: care_w

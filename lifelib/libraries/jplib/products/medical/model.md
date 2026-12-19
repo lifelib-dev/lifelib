@@ -167,7 +167,7 @@ parent's CSVs and it reads cleanly and then fails on first evaluation.
 
 | File | Contents | Provenance |
 |---|---|---|
-| `model_point_table.csv` | 9 model points: chassis, 契約年齢, sex, 日額, `L1`, `LA`, premium period, office premium, surgery multiples, and the six rider (*tokuyaku*, 特約), special provision (*tokusoku*, 特則) and switch flags | Contractual columns from the composite [S1] [S4] [S6] [S9] [S10]; the office premium is **[std]** on every row |
+| `model_point_table.csv` | 9 model points: chassis, 契約年齢, sex, 日額, `L1`, `LA`, premium period, office premium, surgery multiples, and the six rider (*tokuyaku*, 特約), special provision (*tokusoku*, 特則) and switch flags; `pols_if_init` counts the policies in force at issue, 1.0 on every point | Contractual columns from the composite [S1] [S4] [S6] [S9] [S10]; the office premium is **[std]** on every row |
 | `mort_table.csv` | Annual `mort_rate` by sex and age, 20 to the terminal age (116 male, 118 female) | The library-wide canonical **[std]** construction: log-linear graduation between the 22 sourced anchors read out of 第三分野標準生命表2018, exact at every one of them — 男 q40 = 0.00076 [R4] [REG-R18] [REG-R19] [REG-R20]; **not** a copy — redistribution is prohibited [REG-R21] |
 | `lapse_table.csv` | Annual `lapse_rate` by policy year 1–21, last row applying onward | **[std]**, anchored by construction to the 5.6% industry 解約・失効率 [REG-R31] |
 | `incidence_table.csv` | 入院受療率 per 100,000 by five-year band, 平均在院日数 by broad band, and the sex factors | All fifteen 受療率 bands sourced [R6] [REG-R26], all four 平均在院日数 bands sourced [R6] [REG-R27]; sex factors **[std]** |

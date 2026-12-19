@@ -158,6 +158,7 @@ CV at month u              cv_at_m(u)                       The same, at elapsed
 DB(t)                      death_ben_pp(t)                  Death benefit for a death in t
 L(k)                       loan_pp(k)                       Loan and APL principal plus interest
 (advance)                  apl_advance_pp(t)                APL advance made in month t
+l(0)                       pols_if_init()                   Policies in force at issue
 l(t)                       pols_if(t)                       In force, total
 l_p(t)                     pols_if_pay(t)                   In force, premium-paying state
 h(t)                       pols_wv(t)                       In force, waived state
@@ -253,11 +254,11 @@ the same wording is why :func:`cv_pp` is identical in both states rather than tw
 .. rubric:: The staged schedule is data
 
 :func:`benefit_schedule` reads the whole grid from a table keyed by ``schedule_id``, and
-:func:`benefit_pct` is a lookup into it. Model point 3 runs the degenerate ``J`` variant
-— one payment of 100%, then maturity — without touching a formula, which is the sharpest
-test that the grid really is data. ``schedule_id = "none"`` on the endowment cell is a
-product fact and not a missing value: the survival benefit there is a single payment at
-anniversary ``n`` and there is no staged schedule at all.
+:func:`benefit_pct` is a lookup into it. Model point 3 runs the degenerate ``single_18``
+variant — one payment of 100%, then maturity — without touching a formula, which is the
+sharpest test that the grid really is data. ``schedule_id = "none"`` on the endowment cell
+is a product fact and not a missing value: the survival benefit there is a single payment
+at anniversary ``n`` and there is no staged schedule at all.
 
 The staged benefit is **not a claim and not a decrement**. It is paid on survival at a
 fixed anniversary to a policy still in force, in **both** states, and it terminates
@@ -716,7 +717,7 @@ def mort_rate(t):
     runs on **both** states: a waived policy is still insured.  This is the annual rate the
     table is stated on; :func:`mort_rate_mth` is the decrement applied to the month.
     """
-    return min(1.0, mort_rate_at_age(sex(), age(t)) * mort_be_factor())
+    return min(mort_rate_at_age(sex(), age(t)) * mort_be_factor(), 1.0)
 
 
 def mort_rate_mth(t):
@@ -740,7 +741,7 @@ def mort_rate_ph(t):
     """
     if not waiver() or t >= prem_period_months():
         return 0.0
-    return min(1.0, mort_rate_at_age(ph_sex(), age_ph(t)) * wv_load())
+    return min(mort_rate_at_age(ph_sex(), age_ph(t)) * wv_load(), 1.0)
 
 
 def mort_rate_ph_mth(t):
@@ -807,7 +808,7 @@ def lapse_rate(t):
     """
     if t >= proj_len() - 1:
         return 0.0
-    return min(1.0, lapse_rate_base(t) * dyn_lapse_factor(t))
+    return min(lapse_rate_base(t) * dyn_lapse_factor(t), 1.0)
 
 
 def lapse_rate_mth(t):
@@ -834,7 +835,7 @@ def default_rate(t):
         return 0.0
     tbl = data.lapse_table()                                         # noqa: F821
     rate = float(tbl.loc[min(policy_year(t), int(tbl.index.max())), "default_rate"])
-    return min(1.0, rate * apl_default_mult())
+    return min(rate * apl_default_mult(), 1.0)
 
 
 # --- the staged benefit schedule
@@ -1227,6 +1228,16 @@ def loan_pp(k):
 # --- in force
 
 
+def pols_if_init():
+    """l(0): the policies in force at issue, the model point's ``pols_if_init`` column.
+
+    1.0 on every shipped point: one policy, projected on an expected basis.  They
+    enter the premium-paying state, :func:`pols_if_pay`; the waived state,
+    :func:`pols_wv`, opens empty.
+    """
+    return float(model_point()["pols_if_init"])
+
+
 def pols_if(t):
     """l(t): the **total** in-force probability at the start of policy month t.
 
@@ -1246,16 +1257,16 @@ def pols_if(t):
 def pols_if_pay(t):
     """l_p(t): the in-force probability in the **premium-paying** state at month t's start.
 
-    ``l_p(0) = 1``, then ``l_p(t + 1) = l_p_after(t) (1 - w(t))`` where ``l_p_after`` is
-    net of both mortality decrements.  This is the weight on the premium and the renewal
-    commission of the same ``result_cf()`` row, and the strict subset of :func:`pols_if`
-    that is still paying.  Zero outside ``0 .. proj_len() - 1``: the contract has not
-    started, or it has matured.
+    ``l_p(0) = pols_if_init()``, then ``l_p(t + 1) = l_p_after(t) (1 - w(t))`` where
+    ``l_p_after`` is net of both mortality decrements.  This is the weight on the premium
+    and the renewal commission of the same ``result_cf()`` row, and the strict subset of
+    :func:`pols_if` that is still paying.  Zero outside ``0 .. proj_len() - 1``: the
+    contract has not started, or it has matured.
     """
     if t < 0 or t >= proj_len():
         return 0.0
     if t == 0:
-        return 1.0
+        return pols_if_init()
     return pols_if_pay_at(t - 1, "AFT_DECR")
 
 
@@ -1328,7 +1339,7 @@ def pols_wv_at(t, timing):
         if t < 0 or t >= proj_len() - 1:
             return 0.0
         return pols_wv_at(t, "BEF_LAPSE") * (
-            1.0 - min(1.0, wv_lapse_mult() * lapse_rate_mth(t)))
+            1.0 - min(wv_lapse_mult() * lapse_rate_mth(t), 1.0))
     raise ValueError("invalid timing: " + str(timing))
 
 

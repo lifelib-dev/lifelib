@@ -475,11 +475,13 @@ def test_a_divergence_with_its_reason_is_reported_as_allowed(check, capsys, tmp_
 
 
 def test_the_repository_s_two_harnesses_agree_and_keep_to_the_rules(check, capsys):
-    """The check CI's ``test`` job runs, on the repository's two files: they agree
-    outside their product specs, and the product specs of each keep to their rules."""
+    """The check CI's ``test`` job runs, on the repository's two files, uslib's harness and
+    uklib's copy: they agree outside their product specs, and the product specs of each
+    keep to their rules.  The two are named, since the job's run with no argument compares
+    every copy, and another library's is not this suite's to read (CLAUDE.md)."""
     for path in (check.USLIB, check.UKLIB):
         if not path.is_file():
             pytest.skip(f"{path.name} is absent: the check reads both libraries' harnesses")
-    code, out = _run(check, capsys, [])
+    code, out = _run(check, capsys, [check.USLIB, check.UKLIB])
     assert code == 0, out
     assert "agree outside their product specs" in out, out

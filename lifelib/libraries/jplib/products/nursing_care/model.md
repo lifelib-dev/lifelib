@@ -282,7 +282,7 @@ products/nursing_care/
 
 | File | Contents | Provenance |
 |---|---|---|
-| `model_point_table.csv` | Eight model points indexed by `point_id`. **Point 1 is the worked-example anchor cell** (male 60 / ¥3,000,000 on 要介護2以上 / ¥600,000 a year from 要介護3以上 / ¥11,500 a month); points 2–8 exercise the sexes, the 40–79 issue range, both benefit-threshold pairs, a five-instalment annuity and each optional module | anchor cell **[std]**, the notes' worked example |
+| `model_point_table.csv` | Eight model points indexed by `point_id`. **Point 1 is the worked-example anchor cell** (male 60 / ¥3,000,000 on 要介護2以上 / ¥600,000 a year from 要介護3以上 / ¥11,500 a month); points 2–8 exercise the sexes, the 40–79 issue range, both benefit-threshold pairs, a five-instalment annuity and each optional module; `pols_if_init` counts the policies in force at issue, 1.0 on every point | anchor cell **[std]**, the notes' worked example |
 | `mort_table.csv` | Table mortality by sex and attained age, 40 to the terminal age, with a `provenance` column on every row | **[std]** log-linear graduation through eighteen anchor rates quoted from 第三分野標準生命表2018 [REG-R18] [REG-R20]; **not a copy** of the published table [REG-R21] |
 | `lapse_table.csv` | Annual lapse by policy year, 9 / 7 / 6 / 5.5 / 5 / 4.5 / 3 % | **[std]** durational shape, anchored to the 5.6% p.a. industry 解約・失効率 [REG-R31] |
 | `prevalence_table.csv` | The two sourced 認定率 anchors and the three logistic parameters fitted through them | anchors [R4] [R5] [REG-R30]; the logistic **[std]** |

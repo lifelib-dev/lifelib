@@ -97,6 +97,7 @@ q_m(t)                     mort_rate_mth(t)                Monthly decrement
 w(t)                       lapse_rate(t)                   Annual surrender rate
 w_m(t)                     lapse_rate_mth(t)               Monthly surrender rate
 (dynamic module)           lapse_dyn_factor(t)             FX-driven surrender multiplier
+l(0)                       pols_if_init()                  Policies in force at issue
 l(t)                       pols_if(t)                      In force at the start of t
 l(t)(1-q), l(t+1)          pols_if_at(t, timing)           BEF_DECR / BEF_LAPSE / AFT_DECR
 (none)                     pols_payer(t)                   In force and paying premium
@@ -692,7 +693,7 @@ def mort_rate(t):
     published table's death rate already includes it, so adding a second decrement
     would double-count the benefit.
     """
-    return min(1.0, coi_rate(t) * mort_be_factor())
+    return min(coi_rate(t) * mort_be_factor(), 1.0)
 
 
 def mort_rate_mth(t):
@@ -740,7 +741,7 @@ def lapse_rate(t):
     The table rate times the dynamic multiplier.  A surrender pays :func:`cv_pp`, never
     :func:`av_pp`.
     """
-    return min(1.0, lapse_rate_base(t) * lapse_dyn_factor(t))
+    return min(lapse_rate_base(t) * lapse_dyn_factor(t), 1.0)
 
 
 def lapse_rate_mth(t):
@@ -1204,6 +1205,16 @@ def pols_apl_new(t):
             * apl_nonpay_share)                                      # noqa: F821
 
 
+def pols_if_init():
+    """l(0): the policies in force at issue, the model point's ``pols_if_init`` column.
+
+    1.0 on every shipped point: one policy, projected on an expected basis.  They
+    enter the paying strand, :func:`pols_payer`; the 自動振替貸付 strand,
+    :func:`pols_if_apl`, opens empty.
+    """
+    return float(model_point()["pols_if_init"])
+
+
 def pols_payer(t):
     """The policies in force at the start of month t that are paying their own premium.
 
@@ -1215,7 +1226,7 @@ def pols_payer(t):
     if t < 0:
         return 0.0
     if t == 0:
-        return pols_if_init                                          # noqa: F821
+        return pols_if_init()
     if t >= proj_len() or t >= target_month():
         return 0.0
     return (pols_payer(t - 1) * (1.0 - mort_rate_mth(t - 1))
@@ -1576,12 +1587,12 @@ def check_pols_roll_fwd():
     cohort out against mortality's 20.9%, so this is a lapse-driven liability wearing a
     mortality product's clothes.
     """
-    tol = roll_fwd_tol * max(pols_if_init, 1.0)                      # noqa: F821
+    tol = roll_fwd_tol * max(pols_if_init(), 1.0)                    # noqa: F821
     if abs(pols_if(proj_len())) > tol:
         return False
     total = sum(pols_death(t) + pols_lapse(t) + pols_target(t)
                 for t in range(proj_len()))
-    if abs(total - pols_if_init) > tol:                              # noqa: F821
+    if abs(total - pols_if_init()) > tol:
         return False
     return all(abs(check_pols_roll_fwd_resid(t)) <= tol
                for t in range(proj_len()))
@@ -1765,8 +1776,6 @@ def result_av():
 data = ("Interface", ("..", "Data"), "auto")
 
 point_id = 1
-
-pols_if_init = 1.0
 
 roll_fwd_tol = 1e-9
 

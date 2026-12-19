@@ -1479,27 +1479,37 @@ def test_an_input_can_be_swapped_without_touching_formulas(tmp_path):
     算出方法書 does: the back-solved charge stack drops out and the company's own rates drop
     in as a same-schema CSV, with no formula change.  Doubling the 維持費率 here must move
     the 積立金 and nothing about the model's structure.
-    """
-    src = MODEL_DIR.parent / "charge_table.csv"
-    doubled = pd.read_csv(src, index_col=["shape", "item"])
-    doubled.loc[("LEVEL", "maint_rate"), "value"] *= 2.0
 
-    model = mx.read_model(MODEL_DIR, name="FXWholeLife_JP_S_swap")
+    The model and its input tables are copied into ``tmp_path``, and the doubled table is
+    written there, beside the copy.  Written into the product folder, even for the length
+    of one test, it is a CSV beside ``FXWholeLife_JP_SEC`` too, which reads the folder's tables
+    (JPLIB-SEC-PLAN.md J1): a run of that model's tests on the same checkout meanwhile
+    would see it, and a run killed inside this test would leave it behind, failing the
+    conventions' check that every CSV there is read.
+    """
+    import shutil
+
+    shutil.copytree(MODEL_DIR, tmp_path / MODEL_DIR.name,
+                    ignore=shutil.ignore_patterns("__pycache__"))
+    for csv in MODEL_DIR.parent.glob("*.csv"):
+        shutil.copy(csv, tmp_path / csv.name)
+    doubled = pd.read_csv(tmp_path / "charge_table.csv", index_col=["shape", "item"])
+    doubled.loc[("LEVEL", "maint_rate"), "value"] *= 2.0
+    alt = "charge_table_doubled.csv"
+    doubled.to_csv(tmp_path / alt)
+
+    model = mx.read_model(tmp_path / MODEL_DIR.name, name="FXWholeLife_JP_S_swap")
     try:
-        alt = "charge_table_doubled.csv"
-        doubled.to_csv(model.Data.input_dir() / alt)
-        try:
-            base_maint = model.Projection[1].maint_rate()
-            base_av = model.Projection[1].av_pp(120)
-            model.Data.charge_table_file = alt
-            model.Data.clear_all()
-            model.Projection.clear_all()
-            assert model.Projection[1].maint_rate() == pytest.approx(
-                2 * base_maint, rel=1e-12)
-            assert model.Projection[1].av_pp(120) < base_av
-            assert model.Projection[1].check_av_roll_fwd() is True
-        finally:
-            (model.Data.input_dir() / alt).unlink(missing_ok=True)
+        assert model.Data.input_dir().resolve() == tmp_path.resolve()
+        base_maint = model.Projection[1].maint_rate()
+        base_av = model.Projection[1].av_pp(120)
+        model.Data.charge_table_file = alt
+        model.Data.clear_all()
+        model.Projection.clear_all()
+        assert model.Projection[1].maint_rate() == pytest.approx(
+            2 * base_maint, rel=1e-12)
+        assert model.Projection[1].av_pp(120) < base_av
+        assert model.Projection[1].check_av_roll_fwd() is True
     finally:
         model.close()
 
@@ -1536,3 +1546,94 @@ def test_round_trip_reproduces_the_worked_example(tmp_path):
         assert "Notes symbol" in reread.Projection.doc
     finally:
         reread.close()
+
+
+# ---------------------------------------------------------------------------
+# The count in force at issue
+
+#: ``result_pols()``'s count columns, each the point's count times the shipped point's.
+#: Every other column of it is a rate or a per-policy value, and the shipped point's.
+_COUNT_COLUMNS = ("pols_if", "pols_payer", "pols_if_apl", "pols_death", "pols_lapse",
+                  "pols_target")
+
+#: ``result_cf()``'s per-policy columns, the shipped point's at any count.
+_PER_POLICY_CF = ("av_pp", "cv_pp")
+
+
+def _counted_copy(tmp_path, counts):
+    """The model read from a copy of the product in ``tmp_path`` whose points count as
+    ``counts``, ``{point_id: count}``, says, every other point the shipped 1.0."""
+    import csv
+    import shutil
+
+    shutil.copytree(MODEL_DIR, tmp_path / MODEL_DIR.name,
+                    ignore=shutil.ignore_patterns("__pycache__"))
+    for path in MODEL_DIR.parent.glob("*.csv"):
+        shutil.copy(path, tmp_path / path.name)
+    with open(tmp_path / "model_point_table.csv", newline="", encoding="utf-8") as f:
+        rows = list(csv.reader(f))
+    column = rows[0].index("pols_if_init")
+    for row in rows[1:]:
+        if int(row[0]) in counts:
+            row[column] = repr(counts[int(row[0])])
+    with open(tmp_path / "model_point_table.csv", "w", newline="",
+              encoding="utf-8") as f:
+        csv.writer(f, lineterminator="\n").writerows(rows)
+    model = mx.read_model(tmp_path / MODEL_DIR.name, name="FXWholeLife_JP_S_count")
+    assert model.Data.input_dir().resolve() == tmp_path.resolve()
+    return model
+
+
+def _assert_scaled(shipped, counted, count):
+    """``counted``, a point of a copy counting ``count``, against ``shipped``, that point as
+    it ships: every column of ``result_cf()`` but the per-policy :data:`_PER_POLICY_CF`, and
+    the count columns of ``result_pols()``, exactly ``count`` times the shipped point's; the
+    other columns, the shipped point's exactly; and every ``check_*`` holding.  A count of
+    2.0 or 0.5, a power of two, scales a value that scales without a rounding.
+    """
+    import numpy as np
+
+    for report in ("result_cf", "result_pols"):
+        ds, dc = getattr(shipped, report)(), getattr(counted, report)()
+        assert list(dc.columns) == list(ds.columns), report
+        assert list(dc.index) == list(ds.index), report
+        if report == "result_pols":
+            assert set(_COUNT_COLUMNS) <= set(ds.columns)
+        for column in ds.columns:
+            if report == "result_cf":
+                factor = 1.0 if column in _PER_POLICY_CF else count
+            else:
+                factor = count if column in _COUNT_COLUMNS else 1.0
+            got = dc[column].to_numpy(dtype=float)
+            want = factor * ds[column].to_numpy(dtype=float)
+            exact = (got == want) | (np.isnan(got) & np.isnan(want))
+            assert exact.all(), (report, column, list(ds.index[~exact][:5]))
+    checks = [name for name, cells in counted.cells.items()
+              if name.startswith("check_") and not cells.parameters]
+    assert checks and all(getattr(counted, name)() is True for name in checks), checks
+
+
+def test_the_count_in_force_at_issue_is_the_model_point_column(fx_whole_life, tmp_path):
+    """``pols_if_init()`` reads the model point table's ``pols_if_init`` column, the
+    policies the projection starts from, and every count and cash flow follows it.
+
+    The column is the float 1.0 on every shipped point, so a count written as a literal
+    would give the same numbers there.  A copy counting 2.0 on point 1 and 0.5 on point 2
+    tells them apart, point by point (:func:`_assert_scaled`).  The SEC model's harness
+    renames the column ``policy_count`` (JPLIB-SEC-PLAN.md D5).
+    """
+    table = fx_whole_life.Data.model_point_table()
+    assert str(table["pols_if_init"].dtype) == "float64"
+    assert table["pols_if_init"].tolist() == [1.0] * len(table)
+    shipped_counts = [fx_whole_life.Projection[p].pols_if_init() for p in table.index]
+    assert all(type(x) is float and x == 1.0 for x in shipped_counts)
+
+    counts = {1: 2.0, 2: 0.5}
+    model = _counted_copy(tmp_path, counts)
+    try:
+        for point, count in counts.items():
+            p = model.Projection[point]
+            assert p.pols_if_init() == count and p.pols_if(0) == count
+            _assert_scaled(fx_whole_life.Projection[point], p, count)
+    finally:
+        model.close()
