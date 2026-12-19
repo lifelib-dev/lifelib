@@ -127,6 +127,7 @@ the frequency × severity × limit decomposition — rather than restating it.
 | `waiver_3dis` | bool — 特定三疾病保険料払込免除特則 | false |
 | `surg_after_limit` | bool — pay in-hospital surgery once `L1` is exhausted | true |
 | `issue_date` | date | — |
+| `pols_if_init` | float — policies in force at issue, read by `pols_if_init()` | 1.0 |
 
 `premium` is an **input, not a computed quantity**. No carrier publishes a rate table by
 age and duration; the statement of the method of calculating premiums and reserves
@@ -140,7 +141,7 @@ anchor value sits between the two public specimen rates for this exact specifica
 
 | Variable | Description | Updated |
 |---|---|---|
-| `pols_if(t)` | In-force probability at the **start** of month `t`; `pols_if(0) = 1` | monthly recursion |
+| `pols_if(t)` | In-force probability at the **start** of month `t`; `pols_if(0) = pols_if_init()` | monthly recursion |
 | `age(t)` | Attained 満年齢 = `x + floor(t / 12)` | annually |
 | `agg_days_dis(t)` | 疾病 limb 通算 ledger: expected paid days consumed, **per surviving policy**, at the start of month `t` | monthly |
 | `agg_days_acc(t)` | 災害 limb 通算 ledger, same basis | monthly |

@@ -48,24 +48,26 @@ jobs:
         pip install --force-reinstall --no-deps "modelx @ git+https://github.com/fumitoh/modelx.git@main"
 
     - name: Run tests with pytest
-      # uslib's _US_SEC and uklib's _UK_SEC test modules are left to the `sec` job
-      # below, as in lifelib-products' CI: they hold each SEC model to its S twin bit for
-      # bit, and parts of that hold only on the interpreter upstream verifies them on
-      # (S's sum() of floats is compensated from Python 3.12, and 3.14 rewords
-      # ZeroDivisionError). The SEC models themselves, their conventions and the two
+      # uslib's _US_SEC, uklib's _UK_SEC and jplib's _JP_SEC test modules are left to the
+      # `sec` job below, as in lifelib-products' CI: they hold each SEC model to its S twin
+      # bit for bit, and parts of that hold only on the interpreter upstream verifies them
+      # on (S's sum() of floats is compensated from Python 3.12, and 3.14 rewords
+      # ZeroDivisionError). The SEC models themselves, their conventions and the three
       # libraries' SEC support modules still run here.
       run: |
-        pytest -v --ignore-glob='*test_*_us_sec.py' --ignore-glob='*test_*_uk_sec.py'
+        pytest -v --ignore-glob='*test_*_us_sec.py' --ignore-glob='*test_*_uk_sec.py' --ignore-glob='*test_*_jp_sec.py'
 
-    - name: Run uklib's tests of a sum's bits where sum() adds left to right
+    - name: Run uklib's and jplib's tests of a sum's bits where sum() adds left to right
       # Python 3.11's sum() adds floats left to right, where from 3.12 it compensates, so
-      # each uklib SEC test that holds a total to sum()'s last bit holds what rests on no
-      # sum first, and then skips the bits, naming 3.11. Their modules run only in the
-      # `sec` job, on 3.13, where no guard skips, so this step runs those tests, and each
-      # module's test of its guard, by node id on one 3.11 leg, as lifelib-products' CI
-      # does. uklib's test_compiled_conventions_uk.py reads this workflow and holds the
-      # step to that condition, to -q and -rs, and to exactly the tests that reach a
-      # guard, so a guarded test added upstream fails there until it is listed here.
+      # each uklib and jplib SEC test that holds a total to sum()'s last bit holds what
+      # rests on no sum first, and then skips the bits, naming 3.11. Their modules run only
+      # in the `sec` job, on 3.13, where no guard skips, so this step runs those tests, and
+      # each module's test of its guard, by node id on one 3.11 leg, as lifelib-products'
+      # CI does. uklib's test_compiled_conventions_uk.py and jplib's
+      # test_compiled_conventions_jp.py read this workflow and hold the step to that
+      # condition, to -q and -rs, and each to exactly its own library's tests that reach a
+      # guard, every node id lying under one of the two libraries' tests, so a guarded test
+      # added upstream fails there until it is listed here.
       if: matrix.python-version == '3.11' && matrix.os == 'ubuntu-latest'
       run: >-
         pytest -q -rs
@@ -78,23 +80,47 @@ jobs:
         lifelib/libraries/uklib/tests/test_income_protection_uk_sec.py::test_the_cohort_sums_are_s_sums_bit_for_bit
         lifelib/libraries/uklib/tests/test_with_profits_uk_sec.py::test_the_sums_bits_skip_only_where_sum_adds_left_to_right
         lifelib/libraries/uklib/tests/test_with_profits_uk_sec.py::test_the_all_total_is_s_total_bit_for_bit
+        lifelib/libraries/jplib/tests/test_term_life_jp_sec.py::test_the_sums_bits_skip_only_where_sum_adds_left_to_right
+        lifelib/libraries/jplib/tests/test_term_life_jp_sec.py::test_the_all_total_is_s_total_bit_for_bit
+        lifelib/libraries/jplib/tests/test_term_life_jp_sec.py::test_the_sums_are_s_sums_bit_for_bit
+        lifelib/libraries/jplib/tests/test_income_guarantee_jp_sec.py::test_the_sums_bits_skip_only_where_sum_adds_left_to_right
+        lifelib/libraries/jplib/tests/test_income_guarantee_jp_sec.py::test_the_all_total_is_s_total_bit_for_bit
+        lifelib/libraries/jplib/tests/test_income_guarantee_jp_sec.py::test_the_sums_are_s_sums_bit_for_bit
+        lifelib/libraries/jplib/tests/test_whole_life_jp_sec.py::test_the_sums_bits_skip_only_where_sum_adds_left_to_right
+        lifelib/libraries/jplib/tests/test_whole_life_jp_sec.py::test_the_sums_are_s_sums_bit_for_bit
+        lifelib/libraries/jplib/tests/test_endowment_jp_sec.py::test_the_sums_bits_skip_only_where_sum_adds_left_to_right
+        lifelib/libraries/jplib/tests/test_endowment_jp_sec.py::test_the_claims_total_is_s_sum_in_s_order_where_the_order_shows
+        lifelib/libraries/jplib/tests/test_endowment_jp_sec.py::test_a_schedule_read_out_of_order_is_summed_in_s_order
+        lifelib/libraries/jplib/tests/test_endowment_jp_sec.py::test_the_all_total_is_s_total_bit_for_bit
+        lifelib/libraries/jplib/tests/test_endowment_jp_sec.py::test_the_sums_are_s_sums_bit_for_bit
+        lifelib/libraries/jplib/tests/test_fx_whole_life_jp_sec.py::test_the_sums_bits_skip_only_where_sum_adds_left_to_right
+        lifelib/libraries/jplib/tests/test_fx_whole_life_jp_sec.py::test_the_exit_total_is_s_sum_bit_for_bit
+        lifelib/libraries/jplib/tests/test_medical_jp_sec.py::test_the_sums_bits_skip_only_where_sum_adds_left_to_right
+        lifelib/libraries/jplib/tests/test_medical_jp_sec.py::test_the_all_total_is_s_total_bit_for_bit
+        lifelib/libraries/jplib/tests/test_medical_jp_sec.py::test_the_stay_tables_and_sums_are_s_bit_for_bit
+        lifelib/libraries/jplib/tests/test_cancer_jp_sec.py::test_the_claims_total_is_s_sum_in_s_order_where_the_order_shows
+        lifelib/libraries/jplib/tests/test_cancer_jp_sec.py::test_the_sums_bits_skip_only_where_sum_adds_left_to_right
+        lifelib/libraries/jplib/tests/test_cancer_jp_sec.py::test_the_all_total_is_s_total_bit_for_bit
+        lifelib/libraries/jplib/tests/test_cancer_jp_sec.py::test_the_cash_flow_residual_adds_its_claims_as_s_report_does
 
   sec:
     # The SEC test modules the `test` job leaves out, on Python 3.13 alone: uslib's
-    # test_*_us_sec.py and uklib's test_*_uk_sec.py, one library to a leg, so that
-    # neither library's modules lengthen the other's legs.
+    # test_*_us_sec.py, uklib's test_*_uk_sec.py and jplib's test_*_jp_sec.py, one
+    # library to a leg, so that no library's modules lengthen another's legs.
     name: ${{ matrix.library }} SEC suites on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        library: [uslib, uklib]
+        library: [uslib, uklib, jplib]
         include:
           - library: uslib
             suffix: us
           - library: uklib
             suffix: uk
+          - library: jplib
+            suffix: jp
 
     steps:
     - name: Checkout code

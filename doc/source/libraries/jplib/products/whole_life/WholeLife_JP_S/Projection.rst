@@ -164,6 +164,8 @@ Cells Descriptions
 
 .. autofunction:: pols_pay_bef_decr
 
+.. autofunction:: pols_if_init
+
 .. autofunction:: pols_if_pay
 
 .. autofunction:: pols_apl_in

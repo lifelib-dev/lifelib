@@ -115,13 +115,19 @@ def _sandbox(tmp_path, name):
 
     Inputs are external files resolved from ``_model.path.parent``, so a test that wants
     to change an input has to move the whole arrangement rather than edit the shipped
-    one.  Copying it into ``tmp_path`` keeps the product directory untouched.
+    one.  Copying it into ``tmp_path`` keeps the product directory untouched, and the copy
+    is refused unless it reads its inputs from there, as the swap tests' copies are.
     """
     dest = tmp_path / MODEL_DIR.name
     shutil.copytree(MODEL_DIR, dest)
     for csv in MODEL_DIR.parent.glob("*.csv"):
         shutil.copy(csv, tmp_path / csv.name)
-    return mx.read_model(dest, name=name)
+    model = mx.read_model(dest, name=name)
+    where = model.Data.input_dir().resolve()
+    if where != tmp_path.resolve():
+        model.close()
+        raise AssertionError(f"{name} reads its inputs from {where}, not the copy")
+    return model
 
 
 # ---------------------------------------------------------------------------
@@ -1059,10 +1065,16 @@ def test_invalid_enum_values_raise(medical):
 
 
 def test_inputs_live_beside_the_model():
-    """The five input CSVs sit in the model folder's parent directory."""
+    """The five input CSVs sit in the model folder's parent directory.
+
+    An SEC model shares the directory and reads its own inputs beside these
+    (JPLIB-SEC-PLAN.md J1), so this asks that the S model's are present, as uslib's and
+    uklib's product modules do; that every CSV here is read by some model in the directory
+    is the conventions suite's check.
+    """
     expected = {"model_point_table.csv", "mort_table.csv", "lapse_table.csv",
                 "incidence_table.csv", "los_table.csv"}
-    assert expected == {p.name for p in MODEL_DIR.parent.iterdir()
+    assert expected <= {p.name for p in MODEL_DIR.parent.iterdir()
                         if p.suffix == ".csv"}
 
 
@@ -1175,3 +1187,110 @@ def test_round_trip_reproduces_the_worked_example(tmp_path):
         assert anchor.check_agg_days() is True
     finally:
         reread.close()
+
+
+# ---------------------------------------------------------------------------
+# The count in force at issue
+
+#: ``result_pols()``'s count columns, each the point's count times the shipped point's.
+#: Every other column of it is a rate or a per-policy value, and the shipped point's.
+_COUNT_COLUMNS = ("pols_if", "pols_death", "pols_lapse", "pols_term", "pols_maturity",
+                  "pols_payer")
+
+
+def _counted_copy(tmp_path, counts):
+    """The model read from a copy of the product in ``tmp_path`` whose points count as
+    ``counts``, ``{point_id: count}``, says, every other point the shipped 1.0."""
+    import csv
+    import shutil
+
+    shutil.copytree(MODEL_DIR, tmp_path / MODEL_DIR.name,
+                    ignore=shutil.ignore_patterns("__pycache__"))
+    for path in MODEL_DIR.parent.glob("*.csv"):
+        shutil.copy(path, tmp_path / path.name)
+    with open(tmp_path / "model_point_table.csv", newline="", encoding="utf-8") as f:
+        rows = list(csv.reader(f))
+    column = rows[0].index("pols_if_init")
+    for row in rows[1:]:
+        if int(row[0]) in counts:
+            row[column] = repr(counts[int(row[0])])
+    with open(tmp_path / "model_point_table.csv", "w", newline="",
+              encoding="utf-8") as f:
+        csv.writer(f, lineterminator="\n").writerows(rows)
+    model = mx.read_model(tmp_path / MODEL_DIR.name, name="Medical_JP_S_count")
+    assert model.Data.input_dir().resolve() == tmp_path.resolve()
+    return model
+
+
+def _assert_scaled(shipped, counted, count):
+    """``counted``, a point of a copy counting ``count``, against ``shipped``, that point as
+    it ships: every column of ``result_cf()`` and the count columns of ``result_pols()``,
+    exactly ``count`` times the shipped point's; the other columns, the shipped point's
+    exactly; and every ``check_*`` holding.  A count of 2.0 or 0.5, a power of two, scales a
+    value that scales without a rounding.
+    """
+    import numpy as np
+
+    for report in ("result_cf", "result_pols"):
+        ds, dc = getattr(shipped, report)(), getattr(counted, report)()
+        assert list(dc.columns) == list(ds.columns), report
+        assert list(dc.index) == list(ds.index), report
+        if report == "result_pols":
+            assert set(_COUNT_COLUMNS) <= set(ds.columns)
+        for column in ds.columns:
+            if report == "result_pols" and column not in _COUNT_COLUMNS:
+                factor = 1.0
+            else:
+                factor = count
+            got = dc[column].to_numpy(dtype=float)
+            want = factor * ds[column].to_numpy(dtype=float)
+            exact = (got == want) | (np.isnan(got) & np.isnan(want))
+            assert exact.all(), (report, column, list(ds.index[~exact][:5]))
+    checks = [name for name, cells in counted.cells.items()
+              if name.startswith("check_") and not cells.parameters]
+    assert checks and all(getattr(counted, name)() is True for name in checks), checks
+
+
+def test_the_count_in_force_at_issue_is_the_model_point_column(medical, tmp_path):
+    """``pols_if_init()`` reads the model point table's ``pols_if_init`` column, the
+    policies the projection starts from, and every count and cash flow follows it.
+
+    The column is the float 1.0 on every shipped point, so a count written as a literal
+    would give the same numbers there.  A copy counting 2.0 on point 1 and 0.5 on point 2
+    tells them apart, point by point (:func:`_assert_scaled`).  The SEC model's harness
+    renames the column ``policy_count`` (JPLIB-SEC-PLAN.md D5).
+    """
+    table = medical.Data.model_point_table()
+    assert str(table["pols_if_init"].dtype) == "float64"
+    assert table["pols_if_init"].tolist() == [1.0] * len(table)
+    shipped_counts = [medical.Projection[p].pols_if_init() for p in table.index]
+    assert all(type(x) is float and x == 1.0 for x in shipped_counts)
+
+    counts = {1: 2.0, 2: 0.5}
+    model = _counted_copy(tmp_path, counts)
+    try:
+        for point, count in counts.items():
+            p = model.Projection[point]
+            assert p.pols_if_init() == count and p.pols_if(0) == count
+            _assert_scaled(medical.Projection[point], p, count)
+    finally:
+        model.close()
+
+
+def test_the_count_scales_with_the_selective_lapse_loading_on(tmp_path):
+    """With the selective-lapse loading on, every count and cash flow still scales: S's
+    ``lapse_cum`` is the lapsed share of the count issued, ``pols_if_init()``, so the
+    loading it drives is the same at any count.  The loading bites on both points, by
+    month 120."""
+    counts = {1: 2.0, 2: 0.5}
+    shipped = mx.read_model(MODEL_DIR, name="Medical_JP_S_count_loaded_shipped")
+    model = _counted_copy(tmp_path, counts)
+    try:
+        for each in (shipped, model):
+            each.Projection.sel_lapse_lambda = 0.25
+        for point, count in counts.items():
+            assert shipped.Projection[point].sel_lapse_factor(120) > 1.0
+            _assert_scaled(shipped.Projection[point], model.Projection[point], count)
+    finally:
+        model.close()
+        shipped.close()

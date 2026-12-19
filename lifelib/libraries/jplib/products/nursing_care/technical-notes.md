@@ -136,6 +136,7 @@ other is the whole modelling problem of this product. Section (c) does it explic
 | `prem_mode` | enum {monthly, semiannual, annual} | monthly |
 | `prem_period` | enum {whole_life} | whole_life (終身払) |
 | `issue_date` | date | — (not carried by the shipped CSV; every model point is new business at `t = 0`) |
+| `pols_if_init` | float — policies in force at issue, all active, read by `pols_if_init()` | 1.0 |
 
 `premium` is an **input, not a computed quantity**. No carrier publishes assumed incidence
 rate (*yotei hasseiritsu*, 予定発生率), assumed interest rate (*yotei riritsu*, 予定利率) or
@@ -155,7 +156,8 @@ corroborating the first to three yen [S8].
 
 | Variable | Description | Updated |
 |---|---|---|
-| `pols_if(t)` | In-force probability at the **start** of month `t`, alive, not lapsed, not terminated; `pols_if(0) = 1`. Identically `pols_act(t) + care_w(t)` | monthly |
+| `pols_if(t)` | In-force probability at the **start** of month `t`, alive, not lapsed, not terminated; `pols_if(0) = pols_if_init()`. Identically `pols_act(t) + care_w(t)` | monthly |
+| `pols_if_init()` | Policies in force at issue, the model point's `pols_if_init` column; 1 on every shipped point | model point |
 | `pols_act(t)` | **Active**: in force and not yet certified at `G_W`. The premium-paying and lapse-exposed population | monthly |
 | `care_w(t)` | In force and has entered 要介護1以上 — waiver running, premium zero, lapse suspended | monthly |
 | `care_l(t)` | In force and has entered 要介護2以上 — the lump sum has been paid to these lives | monthly |

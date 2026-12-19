@@ -141,6 +141,7 @@ file.
 | `apl_elected` | bool — 自動振替貸付 elected (default on) | true |
 | `pol_loan_util` | fraction of `cv_pp` drawn as 契約者貸付 | 0.00 |
 | `dividend_type` | enum {none, five\_year} | none |
+| `pols_if_init` | float — policies in force at issue, all in the paying cohort, read by `pols_if_init()` | 1.0 |
 
 There is **no issue date (契約日) attribute**, and that is a product fact rather than an
 omission: the projection runs on policy years, 契約年齢 is fixed at 契約日 and increments on the
@@ -168,7 +169,8 @@ corrected.
 
 | Variable | Description | Updated |
 |---|---|---|
-| `pols_if(t)` | In-force probability at the **start** of month t; `pols_if(0) = 1` | monthly recursion |
+| `pols_if(t)` | In-force probability at the **start** of month t; `pols_if(0) = pols_if_init()` | monthly recursion |
+| `pols_if_init()` | Policies in force at issue, the model point's `pols_if_init` column; 1 on every shipped point | model point |
 | `mort_rate(t)`, `mort_rate_mth(t)` | Mortality rate (incl. 高度障害), annual and `1 − (1 − q)^(1/12)` | table lookup at `x + ⌊t/12⌋` |
 | `lapse_rate(t)`, `lapse_rate_mth(t)` | Ordinary voluntary surrender rate, annual and per month | assumption table |
 | `lapse_spike_rate(t)` | The 払込満了 surge: a one-off **proportion** in the single month `t = 12m`, never converted | model point |
@@ -388,7 +390,7 @@ obligations do not.
 | `SA`, `P` | 保険金額; annual premium, payable at the start of the months `t = 0, 12, …, 12(m − 1)` |
 | `q(t)`, `w(t)` | **annual** mortality and ordinary surrender rates in month t; `q_m`, `w_m` are `1 − (1 − r)^(1/12)` |
 | `s(t)`, `u(t)` | the 払込満了 surge, a one-off proportion in the month `t = 12m`; the premium-default proportion, applied once per premium |
-| `l(t)` | in-force probability at the start of month t; `l(0) = 1` (`pols_if`) |
+| `l(t)` | in-force probability at the start of month t; `l(0) = pols_if_init()` (`pols_if`) |
 | `lp(t)` | of those, the part still **paying premium in cash** in month t, after that month's defaults into the APL state (`pols_pay_bef_decr`); `lp(t) = l(t)` in the base run |
 | `D(t)`, `S(t)` | expected deaths in month t; expected surrenders in month t, ordinary plus any surge |
 | `A(y)`, `ä(y, n)` | whole-life EPV of 1 at age y and n-year annuity-due, on `i_cv` and the table |

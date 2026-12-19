@@ -256,7 +256,7 @@ fails on first evaluation.
 
 | File | Contents | Provenance |
 |---|---|---|
-| `model_point_table.csv` | Nine model points, indexed by `point_id` | Point 1 is the notes' anchor cell; its premium is the annualization of a published specimen at the identical model point [S6] |
+| `model_point_table.csv` | Nine model points, indexed by `point_id`; `pols_if_init` counts the policies in force at issue, 1.0 on every point | Point 1 is the notes' anchor cell; its premium is the annualization of a published specimen at the identical model point [S6] |
 | `mort_table.csv` | The two [std] mortality tables, by table, sex and age | 死亡保険用 is the canonical library-wide table, log-linear between sourced anchors; 年金開始後用 is a Makeham construction. **Not** a copy of any 日本アクチュアリー会 file [REG-R18] [R3] [REG-R19] |
 | `mort_anchor_table.csv` | The published rates each construction is anchored to, and the table's terminal age | Quoted rates [REG-R18] [R3] [REG-R19]; both sexes sourced on 死亡保険用, and the 年金開始後用 female rows a four-year age setback **[std]** |
 | `lapse_table.csv` | The [std] 解約・失効 curve, in three phase segments | Anchored to a market-wide 3.4% for FY2024 [R15] [REG-R31]; the duration shape is a standardization |

@@ -125,6 +125,7 @@ specified here once and are not restated there.
 | `wop` | bool (保険料の払込の免除; base run false) | false |
 | `reinstatement` | bool (復活 module; base run false) | false |
 | `contract_boundary` | enum {ceiling, current_term} | ceiling |
+| `pols_if_init` | float — policies in force at issue, `l(0)`, read by `pols_if_init()` | 1.0 |
 
 **The premium is not one of them.** `P_m` (`premium_mth_pp`) and the flat element `f`
 (`policy_fee_m`, ¥248) are *derived* from the premium scale, keyed on sex, the entry age of
@@ -145,7 +146,7 @@ annualization `P_a = 12 × P_m = 11,688`.
 
 | Variable | Description | Updated |
 |---|---|---|
-| `l(t)` | In-force probability at the **start** of month t; `l(0) = 1` | monthly recursion |
+| `l(t)` | In-force probability at the **start** of month t; `l(0) = pols_if_init()` | monthly recursion |
 | `k(t)` | Term index: 1 in the original 保険期間, 2 after the first 更新, … | boundary months |
 | `P_m(t)`, `P_a(t)` | Monthly and annualized premium in force; constant within a term | boundary months |
 | `q(t)`, `q_m(t)` | Best-estimate death-and-高度障害 rate (**one** decrement), annual and per month | assumption lookup |
@@ -347,7 +348,7 @@ enters the model only through `P_m`; crediting it against `e_m(t)` counts it twi
 | `q(t)`, `q_m(t)` | best-estimate death-and-高度障害 rate, annual and `1 − (1 − q)^(1/12)` | `mort_rate`, `mort_rate_mth` |
 | `w(t)`, `w_m(t)` | ordinary lapse rate, annual and `1 − (1 − w)^(1/12)` | `lapse_rate`, `lapse_rate_mth` |
 | `d(t)` | renewal-decline proportion; 0 unless `(t + 1) mod 12n = 0`, i.e. unless month t is the last of a 保険期間 | `decline_rate` |
-| `l(t)` | in-force probability at the start of month t; `l(0) = 1` | `pols_if` |
+| `l(t)` | in-force probability at the start of month t; `l(0) = pols_if_init()` | `pols_if` |
 | `D(t)` | expected claims in month t = `l(t) × q_m(t)` | `pols_death` |
 | `E0`, `e_m(t)` | acquisition expense; maintenance `(4,000 / 12) × 1.01^(y(t) − 1)` per policy | `expense_acq`, `expenses` |
 | `c0`, `c_r` | initial commission `0.50 × P_a(k = 1)`, the first term's annualized premium (`prem_pp(0)`); renewal rate 0.05 from `t = 12` | `commissions` |

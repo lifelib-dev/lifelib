@@ -253,8 +253,8 @@ so the payment at `k` is the staged claim of the single month `t = 12k - 1` and
 `benefit_pct((t + 1) // 12)` when it does. Total receipts range
 from 100% to 400% of 基準保険金額 across the six carriers in the source set
 [S1] [S3] [S7] [S10] [S13], so a model that treats the grid as anything but data is
-modelling one carrier. Model point 3 runs the degenerate `J` variant — one payment of 100%
-at anniversary 18, then maturity — without touching a formula.
+modelling one carrier. Model point 3 runs the degenerate `single_18` variant — one payment
+of 100% at anniversary 18, then maturity — without touching a formula.
 
 `schedule_id = none` on the endowment cell is a product fact and not a missing value: the
 survival benefit there is a single payment at anniversary `n`. The 満期保険金 is never a schedule row;
@@ -330,7 +330,7 @@ that the roll-forward closes in the final month, where they neither die nor surr
 |---|---|---|
 | 1 | endowment | The worked example's anchor cell: M30, 30/30, ¥5,000,000, ¥181,140 [S9] |
 | 2 | education | The worked example's second cell: child 0 / 契約者 30, 22/17, S型 grid, waiver [S10] [S11] |
-| 3 | education | The degenerate `J` grid — the schedule is data |
+| 3 | education | The degenerate `single_18` grid — the schedule is data |
 | 4 | education | `wv_frac` = 0.90, `wv_load` = 1.50, `mort_be_factor` = 1.25 — the carve-out and both margins |
 | 5 | education | `wv_lapse_mult` = 0.50, female lives — the waived state persists |
 | 6 | endowment | F40, 20/20, dynamic surrender **on** and inert |
@@ -352,10 +352,10 @@ cleanly, then fails on first evaluation.
 
 | File | Contents | Provenance |
 |---|---|---|
-| `model_point_table.csv` | Nine model points indexed by `point_id`, both cells, every module switch | Points 1 and 2 sourced [S9] [S10] [S11]; the other seven **[std]** |
+| `model_point_table.csv` | Nine model points indexed by `point_id`, both cells, every module switch; `pols_if_init` counts the policies in force at issue, 1.0 on every point | Points 1 and 2 sourced [S9] [S10] [S11]; the other seven **[std]** |
 | `mort_table.csv` | Mortality by sex and attained age, 0 to 60, one `provenance` tag per row | The **library-wide canonical [std] construction** anchored to [REG-R18] [R1]: 22 male and 18 female ANCHOR rows read at quoted ages, the rest log-linearly interpolated in `ln q` to five decimals. Both sexes built from their own anchors |
 | `lapse_table.csv` | **Annual** surrender and premium-default rates keyed by `policy_year`, 4 / 3 / 2 percent and 1.0 / 0.8 / 0.6 percent | **[std]**; the industry 解約・失効率 of 5.6% is an amount-weighted all-product ceiling only [R9] [REG-R31] |
-| `benefit_schedule_table.csv` | The staged 学資金 grids, one row per payment, keyed by `schedule_id` with the anniversary in `k` | S型 grid [S10] [S11]; `J` degenerate variant [S10]; timing **[std]** |
+| `benefit_schedule_table.csv` | The staged 学資金 grids, one row per payment, keyed by `schedule_id` with the anniversary in `k` | `staged_0_1` grid [S10] [S11]; `single_18` degenerate variant [S10]; timing **[std]** |
 
 ### What the time-like columns mean
 

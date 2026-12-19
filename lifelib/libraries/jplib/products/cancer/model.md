@@ -180,7 +180,7 @@ products/cancer/
 
 | File | Contents | Provenance |
 |---|---|---|
-| `model_point_table.csv` | Eight points. **Point 1 is the worked-example anchor cell**; 2–8 exercise the female limb and the 118 terminal age, the 定期 flag with conditioned repeats, a cap that binds with no 先進医療 rider, both ends of the 20–75 issue-age range, 65歳払済, a no-waiver design, and the がん退院一時金 rider | **[std]** throughout — every premium in it is a modelling value, because no rate table for this product is public [REG-R2] [R3] |
+| `model_point_table.csv` | Eight points. **Point 1 is the worked-example anchor cell**; 2–8 exercise the female limb and the 118 terminal age, the 定期 flag with conditioned repeats, a cap that binds with no 先進医療 rider, both ends of the 20–75 issue-age range, 65歳払済, a no-waiver design, and the がん退院一時金 rider; `pols_if_init` counts the policies in force at issue, 1.0 on every point | **[std]** throughout — every premium in it is a modelling value, because no rate table for this product is public [REG-R2] [R3] |
 | `mort_table.csv` | 第三分野標準生命表2018 proxy by sex, male ages 20–116 and female 20–118 | **[std]** library-wide construction: the quoted rates — 男 q(40) = 0.00076 among them — graduated log-linearly between anchors [R1] [REG-R18] [REG-R19] [REG-R20]; **not a copy** [REG-R21] |
 | `incidence_table.csv` | 罹患率 per 100,000 by five-year age band, both sexes, all sites C00–C96, 2023 | Sourced and reproduced verbatim with its attribution [R5] [REG-R29] |
 | `sex_factor_table.csv` | The two sourced male / both-sexes ratios, at band midpoints 37.5 and 72.5 | Sourced [R5]; the *interpolation between them* is **[std]** |

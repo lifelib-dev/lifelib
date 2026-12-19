@@ -1,12 +1,20 @@
-"""Compile a uslib or uklib SEC model with modelx-cython: export, trace, translate, build.
+"""Compile a library's SEC model with modelx-cython: export, trace, translate, build.
 
-USLIB-SEC-PLAN.md's Phase 2 makes each ``<Name>_US_SEC`` model compile (its D12), and each
-uklib product's C step its ``<Name>_UK_SEC`` (UKLIB-SEC-PLAN.md U2).  This is the tool that
-compiles them.  It sits at the root of each library that holds SEC models,
-``uslib/build_sec_cy.py`` and ``uklib/build_sec_cy.py``, one file in both, so that it goes
-wherever the library goes: into lifelib, which takes a library and not the source
-repository's ``tools/``, and into every ``lifelib.create()`` copy made from it.  Each
-product's ``run_sec.py --cython`` builds with it, and so do the compile tests.
+USLIB-SEC-PLAN.md's Phase 2 makes each ``<Name>_US_SEC`` model compile (its D12), each
+uklib product's C step its ``<Name>_UK_SEC`` (UKLIB-SEC-PLAN.md U2), and each jplib
+product's its ``<Name>_JP_SEC`` (JPLIB-SEC-PLAN.md J2).  This is the tool that compiles
+them.  It sits at the root of each of the three libraries, ``uslib/build_sec_cy.py``,
+``uklib/build_sec_cy.py`` and ``jplib/build_sec_cy.py``, so that it goes wherever the
+library goes: into lifelib, which takes a library and not the source repository's
+``tools/``, and into every ``lifelib.create()`` copy made from it.  Each product's
+``run_sec.py --cython`` builds with it, and so do the compile tests, jplib's toolchain test
+among them before any jplib SEC model compiles.
+
+The three copies are one file, byte for byte, this docstring with them, so a change to one
+is made to all three at once.  Nothing holds them to each other: the test that held
+uklib's to uslib's read another library's file and was removed, and a tool that would hold
+them, run by the ``test`` job as ``tools/check_sec_harness.py`` holds the SEC harnesses, is
+the repository owner's to add (JPLIB-SEC-PLAN.md J4).
 
 The compiler is mx2cy, the command modelx-cython installs, and it does not compile a modelx
 model: it compiles the model's **export**, the self-contained Python package that
@@ -145,19 +153,23 @@ lines, and the first error of a chained traceback when they leave it out
 the tool raises before writing anything, naming the release to install,
 :data:`MODELX_CYTHON`, the one the compile tests run.
 
-Usage, from the library's folder::
+Usage, from the library's folder, each of the first three lines in its library's copy::
 
     python build_sec_cy.py term_life                  # uslib's Term_US_SEC, in place
-    python build_sec_cy.py term_life --out /tmp/term  # elsewhere, with the CSVs
     python build_sec_cy.py term_assurance             # uklib's Term_UK_SEC, in place
-    python build_sec_cy.py products/term_life \\
-        --model Term_US_S --sample my_sample.py --spec my_spec.py
+    python build_sec_cy.py term_life                  # jplib's Term_JP_SEC, from M2
+    python build_sec_cy.py <product> --out /tmp/out   # elsewhere, with the CSVs
+    python build_sec_cy.py products/<product> \\
+        --model <Name>_S --sample my_sample.py --spec my_spec.py
 
-The product is a product directory, or the folder name of one of this library's products,
-from any working directory (:func:`product_directory`).  The tool prints the compiled
-package's path and exits 0.  It exits 1 when a step fails, and 2 when it cannot start: a
-malformed command line, a product it cannot find, no modelx-cython, a missing model,
-sample or spec, or an ``--out`` it refuses.
+The product is a product directory, or the folder name of one of the products of the
+library this copy sits in, from any working directory (:func:`product_directory`).  So a
+bare name resolves in that library alone: ``term_life`` is uslib's product in uslib's copy
+and jplib's in jplib's, whose Term_JP_SEC compiles from its C step (JPLIB-SEC-PLAN.md M2),
+and in uklib's it names no product, uklib's term product being ``term_assurance``.  The
+tool prints the compiled package's path and exits 0.  It exits 1 when a step fails, and 2
+when it cannot start: a malformed command line, a product it cannot find, no
+modelx-cython, a missing model, sample or spec, or an ``--out`` it refuses.
 """
 import argparse
 import importlib.machinery
@@ -492,9 +504,10 @@ def product_directory(arg):
     """The product directory a command-line argument names.
 
     An existing directory is taken as it is.  Anything else names one of this library's
-    products by its folder name, from any working directory: ``term_life`` in uslib,
-    ``term_assurance`` in uklib.  Anything else raises ``ValueError``, listing the
-    library's products that hold a ``*_SEC`` model (:func:`sec_models`).
+    products by its folder name, from any working directory: ``term_life`` in uslib and in
+    jplib, each its own library's, and ``term_assurance`` in uklib.  Anything else raises
+    ``ValueError``, listing the library's products that hold a ``*_SEC`` model
+    (:func:`sec_models`).
     """
     path = pathlib.Path(arg)
     if path.is_dir():
@@ -512,7 +525,7 @@ def main(argv, prog="python build_sec_cy.py"):
     parser = argparse.ArgumentParser(
         prog=prog,
         description=f"Compile an SEC model of {LIBRARY.name} with modelx-cython "
-                    "(USLIB-SEC-PLAN.md D12, UKLIB-SEC-PLAN.md U2).")
+                    "(USLIB-SEC-PLAN.md D12, UKLIB-SEC-PLAN.md U2, JPLIB-SEC-PLAN.md J2).")
     parser.add_argument(
         "product", help=f"a product directory, or the folder name of a product of "
                         f"{LIBRARY.name}")

@@ -143,13 +143,19 @@ def model_copy(tmp_path, name):
     Inputs are external files resolved from ``_model.path.parent``, so a test that wants
     to swap one copies the whole product directory rather than writing into the
     repository — an orphan CSV left beside the shipped model would fail the library's
-    own "every CSV is actually read" convention test.
+    own "every CSV is actually read" convention test.  The copy is refused unless it reads
+    its inputs from *tmp_path*, as the swap tests' copies are.
     """
     dest = tmp_path / MODEL_DIR.name
     shutil.copytree(MODEL_DIR, dest)
     for csv in MODEL_DIR.parent.glob("*.csv"):
         shutil.copy(csv, tmp_path / csv.name)
-    return mx.read_model(dest, name=name)
+    model = mx.read_model(dest, name=name)
+    where = model.Data.input_dir().resolve()
+    if where != tmp_path.resolve():
+        model.close()
+        raise AssertionError(f"{name} reads its inputs from {where}, not the copy")
+    return model
 
 
 # ---------------------------------------------------------------------------
@@ -1204,12 +1210,17 @@ def test_the_inputs_live_beside_the_model_and_mark_their_provenance():
     ``model_point_table.csv`` deliberately carries no ``provenance`` column: a model
     point table is not an assumption table, and which premiums are published and which
     are [std] is recorded in ``model.md``.
+
+    An SEC model shares the directory and reads its own inputs beside these
+    (JPLIB-SEC-PLAN.md J1), so this asks that the S model's are present, as uslib's and
+    uklib's product modules do; that every CSV here is read by some model in the directory
+    is the conventions suite's check.
     """
     import pandas as pd
 
     expected = {"model_point_table.csv", "mort_table.csv", "lapse_table.csv",
                 "rate_class_table.csv"}
-    assert expected == {p.name for p in MODEL_DIR.parent.iterdir()
+    assert expected <= {p.name for p in MODEL_DIR.parent.iterdir()
                         if p.suffix == ".csv"}
     for name in ("mort_table.csv", "lapse_table.csv", "rate_class_table.csv"):
         table = pd.read_csv(MODEL_DIR.parent / name)
@@ -1269,3 +1280,95 @@ def test_round_trip_reproduces_the_goldens(tmp_path):
         assert "Notes symbol" in reread.Projection.doc
     finally:
         reread.close()
+
+
+# ---------------------------------------------------------------------------
+# The count in force at issue
+
+#: ``result_pols()``'s count columns, each the point's count times the shipped point's.
+#: Every other column of it is a rate or a per-policy value, and the shipped point's.
+_COUNT_COLUMNS = ("pols_if", "pols_death", "pols_lapse", "pols_maturity", "pols_reinst",
+                  "pols_payer", "annuities_open", "annuities_ended", "annuities_if")
+
+
+def _counted_copy(tmp_path, counts):
+    """The model read from a copy of the product in ``tmp_path`` whose points count as
+    ``counts``, ``{point_id: count}``, says, every other point the shipped 1.0."""
+    import csv
+    import shutil
+
+    shutil.copytree(MODEL_DIR, tmp_path / MODEL_DIR.name,
+                    ignore=shutil.ignore_patterns("__pycache__"))
+    for path in MODEL_DIR.parent.glob("*.csv"):
+        shutil.copy(path, tmp_path / path.name)
+    with open(tmp_path / "model_point_table.csv", newline="", encoding="utf-8") as f:
+        rows = list(csv.reader(f))
+    column = rows[0].index("pols_if_init")
+    for row in rows[1:]:
+        if int(row[0]) in counts:
+            row[column] = repr(counts[int(row[0])])
+    with open(tmp_path / "model_point_table.csv", "w", newline="",
+              encoding="utf-8") as f:
+        csv.writer(f, lineterminator="\n").writerows(rows)
+    model = mx.read_model(tmp_path / MODEL_DIR.name, name="IncomeTerm_JP_S_count")
+    assert model.Data.input_dir().resolve() == tmp_path.resolve()
+    return model
+
+
+def _assert_scaled(shipped, counted, count):
+    """``counted``, a point of a copy counting ``count``, against ``shipped``, that point as
+    it ships: every column of ``result_cf()`` and the count columns of ``result_pols()``,
+    exactly ``count`` times the shipped point's; the other columns, the shipped point's
+    exactly; and every ``check_*`` holding.  A count of 2.0 or 0.5, a power of two, scales a
+    value that scales without a rounding.
+    """
+    import numpy as np
+
+    for report in ("result_cf", "result_pols"):
+        ds, dc = getattr(shipped, report)(), getattr(counted, report)()
+        assert list(dc.columns) == list(ds.columns), report
+        assert list(dc.index) == list(ds.index), report
+        if report == "result_pols":
+            assert set(_COUNT_COLUMNS) <= set(ds.columns)
+        for column in ds.columns:
+            if report == "result_pols" and column not in _COUNT_COLUMNS:
+                factor = 1.0
+            else:
+                factor = count
+            got = dc[column].to_numpy(dtype=float)
+            want = factor * ds[column].to_numpy(dtype=float)
+            exact = (got == want) | (np.isnan(got) & np.isnan(want))
+            assert exact.all(), (report, column, list(ds.index[~exact][:5]))
+    checks = [name for name, cells in counted.cells.items()
+              if name.startswith("check_") and not cells.parameters]
+    assert checks and all(getattr(counted, name)() is True for name in checks), checks
+
+
+def test_the_count_in_force_at_issue_is_the_model_point_column(income_guarantee, tmp_path):
+    """``pols_if_init()`` reads the model point table's ``pols_if_init`` column, the
+    policies the projection starts from, and every count and cash flow follows it.
+
+    The column is the float 1.0 on every shipped point, so a count written as a literal
+    would give the same numbers there.  A copy counting 2.0 on point 1 and 0.5 on point 2
+    tells them apart, point by point (:func:`_assert_scaled`).  The SEC model's harness
+    renames the column ``policy_count`` (JPLIB-SEC-PLAN.md D5).
+
+    The selective-lapse loading stays off, as it ships: it reads the count against
+    ``sel_lapse_ref = 1.0``, so it scales at no count but 1, which the SEC model replaces
+    with the issued cohort's share (JPLIB-SEC-PLAN.md §6.2).
+    """
+    table = income_guarantee.Data.model_point_table()
+    assert str(table["pols_if_init"].dtype) == "float64"
+    assert table["pols_if_init"].tolist() == [1.0] * len(table)
+    shipped_counts = [income_guarantee.Projection[p].pols_if_init() for p in table.index]
+    assert all(type(x) is float and x == 1.0 for x in shipped_counts)
+
+    counts = {1: 2.0, 2: 0.5}
+    model = _counted_copy(tmp_path, counts)
+    try:
+        for point, count in counts.items():
+            p = model.Projection[point]
+            assert p.pols_if_init() == count and p.pols_if(0) == count
+            _assert_scaled(income_guarantee.Projection[point], p, count)
+    finally:
+        model.close()
