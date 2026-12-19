@@ -1,0 +1,8 @@
+{
+ "Data.mort_sexes": ["3", "removed; its table validation moved into mort_rates, which builds the keyed table, one move (refusals, C)"],
+ "Data.mort_rates": ["3", "keyed mortality table by (age, sex) behind mort_rates_by_number; validation moved in from mort_sexes (C)"],
+ "Data.improvement_sexes": ["3", "removed; its table validation moved into improvement_rates, which builds the keyed table, one move (refusals, C)"],
+ "Data.improvement_rates": ["3", "keyed improvement table by (age, sex) behind improvement_rates_by_number; validation moved in from improvement_sexes (C)"],
+ "Data.np": ["1", "numpy Module reference dropped; its users were the removed per-policy vectors (1) and padded arrays (3)"],
+ "Projection.surr_charge_rate": ["3", "keyed .loc read of the scale replaces the padded array; its first and last years read from the scale's index replace the removed extent cells (4)"]
+}

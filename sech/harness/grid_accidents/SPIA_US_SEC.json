@@ -1,0 +1,29 @@
+[
+ {
+  "class": "declared",
+  "cell": "model_point",
+  "extra_labels": [
+   "mort_schedule_1",
+   "mort_schedule_2",
+   "improvement_schedule_1",
+   "improvement_schedule_2",
+   "premium_ok",
+   "premium_tax_rate_ok",
+   "survivor_pct_ok",
+   "rating_factor_ok",
+   "annual_income_ok",
+   "cola_rate_ok",
+   "primary_age_ok",
+   "joint_age_ok",
+   "certain_months_ok",
+   "frequency_ok",
+   "annuity_year_ok",
+   "duration_mth_ok",
+   "death_mth_1_ok",
+   "death_mth_2_ok"
+  ],
+  "released": "the point's row of the model point table",
+  "text": "the same row with the released numbering of its two lives' sexes in the mortality table and the improvement scale and the released <column>_ok flags as 18 more columns (Data.model_points)",
+  "why": "bucket 1: the per-policy numbers the released model holds in Data vectors are columns of the row; every released column is in the row with its value"
+ }
+]

@@ -1,0 +1,15 @@
+[
+ {
+  "class": "declared",
+  "cell": "model_point",
+  "extra_labels": [
+   "mort_schedule",
+   "rollup_number",
+   "scenario_number",
+   "wd_schedule_number"
+  ],
+  "released": "the point's row of the model point table",
+  "text": "the same row with the per-point numbers of its sex, rollup schedule, rate scenario and withdrawal programme (Data.mort_schedule, Data.rollup_number, Data.scenario_number, Data.wd_schedule_number, the released numbering) as more columns (Data.model_points)",
+  "why": "bucket 1: the per-policy numbers the released model holds in Data vectors and joins by position are columns of the row, the keys of the per-point joins; every released column is in the row with its value"
+ }
+]

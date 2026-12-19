@@ -1,0 +1,25 @@
+[
+ {
+  "class": "declared",
+  "cell": "model_point",
+  "extra_labels": [
+   "mort_schedule_1",
+   "mort_schedule_2",
+   "dependant_present_code",
+   "overlap_code",
+   "proportion_code",
+   "purchase_price_ok",
+   "rating_multiplier_ok",
+   "dependant_rating_ok",
+   "start_year_ok",
+   "escalation_rate_ok",
+   "rpi_peak_init_ok",
+   "cum_annuity_pp_init_ok",
+   "death_mth_1_ok",
+   "death_mth_2_ok"
+  ],
+  "released": "the point's row of the model point table",
+  "text": "the same row with the released numbering of its two lives' sexes, the released flag codes (Data.flag_codes rows 0, 1 and 2 as dependant_present_code, overlap_code and proportion_code) and the released <column>_ok flags as 14 more columns (Data.model_points)",
+  "why": "bucket 1: the per-policy numbers the released model holds in Data vectors are columns of the row; every released column is in the row with its value"
+ }
+]

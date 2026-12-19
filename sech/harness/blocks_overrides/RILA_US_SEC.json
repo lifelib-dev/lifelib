@@ -1,0 +1,10 @@
+{
+ "Data.mort_sexes": ["4", "count of sexes sizing the padded mortality arrays; the table's index takes its place"],
+ "Data.mort_age_held": ["4", "the read_last_age bound cell; callers read data.read_last_age directly"],
+ "Data.guar_min_cap": ["3", "per-policy vector joined from guar_min_rate_table; guar_min_rate now reads the table .loc[term_years()]"],
+ "Data.guar_min_step": ["3", "per-policy vector joined from guar_min_rate_table; guar_min_rate now reads the table .loc[term_years()]"],
+ "Data.guar_min_edge": ["3", "per-policy vector joined from guar_min_rate_table; guar_min_rate now reads the table .loc[term_years()]"],
+ "Data.lapse_years": ["3", "year vector of the lapse table; lapse_rate_base_py loops over the table's index and reads .loc, one move with it"],
+ "Data.lapse_rates": ["3", "rate vector of the lapse table; lapse_rate_base_py reads .loc[year, col], one move with it"],
+ "Projection.lapse_rate_base_py": ["3", "lapse table read by contract_year key in place of the year/rate vectors; membership refusal kept (4)"]
+}

@@ -1,0 +1,82 @@
+{
+ "Data.inforce_segment_count": [
+  "1",
+  "per-policy count as a Series keyed by point_id, read at [point_id], in place of a positional array"
+ ],
+ "Data.inforce_segment_last": [
+  "1",
+  "per-policy last slot as a Series keyed by point_id, read at [point_id], in place of a positional array"
+ ],
+ "Data.coi_schedules": [
+  "3",
+  "removed count cell; its coi table validation moved into coi_rate_last_years, one move (refusals, C)"
+ ],
+ "Data.coi_rate_last_years": [
+  "3",
+  "returns the last-year table keyed by sex, class and entry age; validation moved in from coi_schedules (C)"
+ ],
+ "Data.coi_schedule": [
+  "3",
+  "calls the validation at its new home coi_rate_last_years; follows that move"
+ ],
+ "Data.class_factor": [
+  "1",
+  "per-policy factor vector removed; its refusal moved into class_number, one move; the factor is read by .loc (3)"
+ ],
+ "Data.class_number": [
+  "1",
+  "numbers each policy's rate_class for its row; refusal moved in from class_factor"
+ ],
+ "Data.surr_charge_number": [
+  "1",
+  "numbers each policy's surrender schedule for its row; refusals moved in from surr_charge_rate_max and surr_charge_runoff_years"
+ ],
+ "Data.surr_charge_rate_max": [
+  "1",
+  "per-policy value vector removed; its refusals moved into surr_charge_number, one move; value read by .loc (3)"
+ ],
+ "Data.surr_charge_runoff_years": [
+  "1",
+  "per-policy value vector removed; its refusals moved into surr_charge_number, one move; value read by .loc (3)"
+ ],
+ "Data.has_surr_charge_schedule": [
+  "4",
+  "0/1 has-schedule vector replaced by surr_charge_number() in index in the Projection readers"
+ ],
+ "Projection.seg_bal_pp_init": [
+  "4",
+  "slot range guard dropped for KeyError on the keyed read; .loc[(point_id, k)] replaces the padded array (3)"
+ ],
+ "Projection.seg_ded_cum_pp_init": [
+  "4",
+  "slot range guard dropped for KeyError on the keyed read; .loc[(point_id, k)] replaces the padded array (3)"
+ ],
+ "Projection.seg_wd_cum_pp_init": [
+  "4",
+  "slot range guard dropped for KeyError on the keyed read; .loc[(point_id, k)] replaces the padded array (3)"
+ ],
+ "Projection.seg_index_start_init": [
+  "4",
+  "slot range guard dropped for KeyError on the keyed read; .loc[(point_id, k)] replaces the padded array (3)"
+ ],
+ "Projection.seg_index_cap_init": [
+  "4",
+  "slot range guard dropped for KeyError on the keyed read; .loc[(point_id, k)] replaces the padded array (3)"
+ ],
+ "Projection.coi_rate_guar_py": [
+  "4",
+  "y < 1 guard dropped for KeyError on the keyed read; .loc replaces the padded array (3)"
+ ],
+ "Projection.lapse_rate_base_py": [
+  "4",
+  "y < 1 guard dropped for KeyError on the keyed read; .loc replaces the padded array (3)"
+ ],
+ "Projection.proj_len": [
+  "1",
+  "segment count and last read at [point_id] in place of [idx], and the refusals name the point_id key in place of the removed point_id() cell; otherwise the released text"
+ ],
+ "Data.has_surr_charge": [
+  "1",
+  "a boolean column the released text parses through its text; the higher text reads the boolean from the row, as its Projection reader does"
+ ]
+}

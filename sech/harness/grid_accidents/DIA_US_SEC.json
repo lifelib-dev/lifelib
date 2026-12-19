@@ -1,0 +1,36 @@
+[
+ {
+  "cell": "premium_pm",
+  "when": "k < 0",
+  "released": "wraps to the premium array's end: k = -1 gives month width-1's premium, and below -width IndexError",
+  "text": "the table read, 0.0 for a month with no row",
+  "why": "a negative-index wraparound of the released padded array; no caller passes a negative policy month"
+ },
+ {
+  "class": "declared",
+  "cell": "model_point",
+  "extra_labels": [
+   "mort_schedule_1",
+   "mort_schedule_2",
+   "improvement_schedule_1",
+   "improvement_schedule_2",
+   "payout_schedule",
+   "rop_schedule",
+   "duration_mth_ok",
+   "issue_age_ok",
+   "joint_age_ok",
+   "certain_period_ok",
+   "income_start_mth_ok",
+   "frequency_ok",
+   "issue_year_ok",
+   "purchase_rate_dp_ok",
+   "adjust_mth_ok",
+   "adjust_start_mth_ok",
+   "accel_mth_ok",
+   "commute_mth_ok"
+  ],
+  "released": "the point's row of the model point table",
+  "text": "the same row with the released per-point numbers of its sexes in the mortality, improvement, payout and ROP tables and the released <column>_ok flags as 18 more columns (Data.model_points)",
+  "why": "bucket 1: the per-policy numbers and flags the released model holds in Data vectors (mort_schedule_1 ... commute_mth_ok) are columns of the row; every released column is in the row with its value"
+ }
+]

@@ -1,0 +1,15 @@
+[
+ {
+  "class": "declared",
+  "cell": "model_point",
+  "extra_labels": [
+   "coi_schedule",
+   "class_number",
+   "surr_charge_number",
+   "scenario_index"
+  ],
+  "released": "the point's row of the model point table",
+  "text": "the same row with the released numbering of its COI scale (Data.coi_schedule) and return scenario (Data.scenario_index), and the per-point numbers of its class and surrender charge schedule, which the released model joined by position in Data vectors (Data.class_factor, Data.surr_charge_rate_max) as more columns (Data.model_points)",
+  "why": "bucket 1: the per-policy numbers the released model holds in Data vectors are columns of the row, the keys of the per-point joins; every released column is in the row with its value"
+ }
+]
