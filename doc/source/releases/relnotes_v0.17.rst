@@ -13,6 +13,64 @@ If you're using Anaconda, use the ``conda`` command instead::
     >>> conda update lifelib
 
 
+.. _relnotes_v0.17.7:
+
+lifelib v0.17.7 (20 December 2026)
+==================================
+
+Enhancements
+----------------
+
+This release adds nine in-force models to :mod:`~jplib`, one for
+each of its nine products: ``Term_JP_SEC``, ``IncomeTerm_JP_SEC``,
+``WholeLife_JP_SEC``, ``Endowment_JP_SEC``, ``FXWholeLife_JP_SEC``,
+``Medical_JP_SEC``, ``Cancer_JP_SEC``, ``LTC_JP_SEC`` and
+``Annuity_JP_SEC``. As :mod:`~uslib`'s ``_US_SEC`` and
+:mod:`~uklib`'s ``_UK_SEC`` models do, each runs the library's
+``_JP_S`` model for the same product from a valuation date, taking
+policies already in force there and policies to be written in the ten
+years after it, and reads the ``_JP_S`` model's assumption tables in
+place, every assumption unchanged. Each product's page gains In-Force
+Implementation Notes and the new model's cells reference. The models
+are mechanics demonstrations, not pricing or reserving results. Their
+test suites hold each one to its ``_JP_S`` twin bit for bit, and, like
+uslib's and uklib's, run on Python 3.13, with the tests that depend on
+how ``sum()`` adds floats also run on 3.11. The tests that compile the
+models are skipped in lifelib.
+
+Changes
+------------
+
+* :mod:`~jplib`'s ``_JP_S`` models now read the number of policies in
+  force at issue from a new ``pols_if_init`` column of their model
+  point tables, which is 1.0 on every model point shipped. A model
+  point table of your own needs the column added. No result changes.
+
+* In :mod:`~jplib`'s ``Endowment_JP_S``, the benefit schedules
+  ``S_0_1`` and ``J`` are renamed ``staged_0_1`` and ``single_18``, in
+  ``benefit_schedule_table.csv`` and in the ``schedule_id`` column of
+  the model point table.
+
+* In :mod:`~jplib`'s ``_JP_S`` models, a rate that is NaN now stays NaN
+  where it is capped, instead of being read as the cap.
+
+* :mod:`~jplib` now ships ``build_sec_cy.py`` at the library's root, as
+  :mod:`~uslib` and :mod:`~uklib` do. It compiles an ``SEC`` model with
+  modelx-cython, and is the same file in all three libraries.
+
+* The test suite that exports every model with ``Model.export`` and
+  checks the exported package against the model it came from now
+  covers :mod:`~jplib`'s nine ``SEC`` models as well, bringing it to
+  85 models.
+
+Bug Fixes
+------------
+
+* In :mod:`~economic`'s ``BasicHullWhite``, ``accum_short_rate2``
+  returned NaN for every scenario when the volatility ``sigma`` was
+  zero. It now returns the deterministic accumulated rate implied by
+  the initial zero-coupon bond prices (GH205).
+
 .. _relnotes_v0.17.6:
 
 lifelib v0.17.6 (5 December 2026)

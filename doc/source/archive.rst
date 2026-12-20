@@ -8,6 +8,7 @@ Past Documents
 .. raw:: html
 
     <ul class="simple">
+    <li><a href="https://pastdocs.lifelib.io/docs-v0.17.6/index.html" target="_blank">lifelib v0.17.6</a></li>
     <li><a href="https://pastdocs.lifelib.io/docs-v0.17.5/index.html" target="_blank">lifelib v0.17.5</a></li>
     <li><a href="https://pastdocs.lifelib.io/docs-v0.17.4/index.html" target="_blank">lifelib v0.17.4</a></li>
     <li><a href="https://pastdocs.lifelib.io/docs-v0.17.3/index.html" target="_blank">lifelib v0.17.3</a></li>
