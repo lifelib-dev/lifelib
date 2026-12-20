@@ -14,6 +14,13 @@ Updates
     Follow <a href="https://www.linkedin.com/company/lifelib" target="_blank">lifelib on LinkedIn</a>
     for more frequent updates.</p>
 
+* *20 December 2026:*
+  lifelib :ref:`v0.17.7<relnotes_v0.17.7>` is released.
+  Nine in-force models, one for each product of :mod:`~jplib`,
+  are added. Each runs the library's ``_JP_S`` model for the product
+  from a valuation date, projecting the policies in force there
+  together with new business.
+
 * *5 December 2026:*
   lifelib :ref:`v0.17.6<relnotes_v0.17.6>` is released.
   Seven in-force models, one for each product of :mod:`~uklib`,
@@ -42,6 +49,8 @@ Updates
   together with new business. lifelib now requires Python 3.10 or
   newer.
 
+.. Latest Updates End
+
 * *10 October 2026:*
   lifelib :ref:`v0.17.2<relnotes_v0.17.2>` is released.
   :mod:`~delib`, a new library of ten reference liability cash flow
@@ -50,8 +59,6 @@ Updates
   of the state-supported retirement layers and the disability income
   cover written against the statutory definition of disability, is
   added. The library is in its draft stage.
-
-.. Latest Updates End
 
 * *21 September 2026:*
   lifelib :ref:`v0.17.1<relnotes_v0.17.1>` is released.
