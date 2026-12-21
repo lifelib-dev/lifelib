@@ -1,0 +1,82 @@
+{
+ "Data.coi_schedules": [
+  "3",
+  "schedule count sizing the padded coi_rate_array removed; its coi_rates refusals (C) moved into coi_rate_last_years, one move"
+ ],
+ "Data.coi_rate_last_years": [
+  "3",
+  "per-policy last-year vector becomes a table keyed by sex, class and age; the coi_rates refusals (C) moved in from the removed coi_schedules"
+ ],
+ "Data.coi_schedule": [
+  "3",
+  "checks the table through coi_rate_last_years in place of the removed coi_schedules, one move with it"
+ ],
+ "Data.class_factor": [
+  "1",
+  "per-policy factor vector removed; its rate_class refusal moved into class_number, one move; the factor is now read by .loc (3)"
+ ],
+ "Data.class_number": [
+  "1",
+  "numbers each policy's rate_class for its row; the refusal moved in from the removed class_factor"
+ ],
+ "Data.surr_charge_number": [
+  "1",
+  "numbers each policy's schedule for its row; the schedule refusals moved in from surr_charge_rate_max and surr_charge_runoff_years"
+ ],
+ "Data.surr_charge_rate_max": [
+  "1",
+  "per-policy charge vector removed; its schedule refusals moved into surr_charge_number, one move; the charge is now read by .loc (3)"
+ ],
+ "Data.surr_charge_runoff_years": [
+  "1",
+  "per-policy run-off vector removed; its schedule refusals moved into surr_charge_number, one move; the years are now read by .loc (3)"
+ ],
+ "Data.has_surr_charge_schedule": [
+  "4",
+  "per-policy 0/1 membership vector replaced by surr_charge_number() in the table's index"
+ ],
+ "Projection.is_db_option_a": [
+  "2",
+  "compares the row's db_option text in place of a decoded Data vector"
+ ],
+ "Projection.is_db_option_b": [
+  "2",
+  "compares the row's db_option text in place of a decoded Data vector"
+ ],
+ "Projection.is_gpt": [
+  "2",
+  "compares the row's qual_test text in place of a decoded Data vector"
+ ],
+ "Projection.is_level_premium": [
+  "2",
+  "compares the row's premium_type text in place of a decoded Data vector"
+ ],
+ "Projection.is_single_premium": [
+  "2",
+  "compares the row's premium_type text in place of a decoded Data vector"
+ ],
+ "Projection.is_target_premium": [
+  "2",
+  "compares the row's premium_type text in place of a decoded Data vector"
+ ],
+ "Projection.prem_persistency_py": [
+  "4",
+  "the y < 1 range guard and refusal dropped for the table's KeyError; padded array read becomes .loc (3)"
+ ],
+ "Projection.lapse_rate_base_py": [
+  "4",
+  "the y < 1 range guard and refusal dropped for the table's KeyError; padded array read becomes .loc (3)"
+ ],
+ "Projection.coi_rate_guar_py": [
+  "4",
+  "the y < 1 range guard and refusal dropped for the table's KeyError; padded array read becomes .loc (3)"
+ ],
+ "Projection.coi_rate_last_year": [
+  "4",
+  "the no-scale guard and refusal dropped for the table's KeyError; per-policy vector read becomes .loc (3)"
+ ],
+ "Data.has_surr_charge": [
+  "1",
+  "a boolean column the released text parses through its text; the higher text reads the boolean from the row, as its Projection reader does"
+ ]
+}

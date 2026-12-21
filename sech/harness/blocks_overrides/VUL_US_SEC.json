@@ -1,0 +1,126 @@
+{
+ "Data.subaccount_count": [
+  "4",
+  "count cell of the lineup; its validation moved into subaccounts, one move with it"
+ ],
+ "Data.subaccounts": [
+  "4",
+  "takes subaccount_count's validation and returns the lineup keyed by subaccount_id (3) in place of a count plus id vector"
+ ],
+ "Data.model_point_table": [
+  "4",
+  "loops over subaccounts().index in place of range(subaccount_count())"
+ ],
+ "Data.fund_expense_ann": [
+  "3",
+  "fund expense vector; now read by subaccounts_by_number().loc[i, col]"
+ ],
+ "Data.scenario_count": [
+  "4",
+  "count cell of the scenarios; its validation moved into scenario_last_mths, one move with it"
+ ],
+ "Data.scenario_last_mths": [
+  "4",
+  "takes scenario_count's validation; returns a keyed Series (3) in place of the padded array"
+ ],
+ "Data.scenario_first_mths": [
+  "3",
+  "padded first-month array replaced by scenario_first_mths_by_number, read .loc"
+ ],
+ "Data.coi_schedules": [
+  "4",
+  "count cell of the COI schedules; its validation moved into coi_rate_last_years, one move with it"
+ ],
+ "Data.coi_rate_last_years": [
+  "4",
+  "takes coi_schedules' validation; returns the keyed Series of last years (3) in place of a padded array"
+ ],
+ "Data.coi_schedule": [
+  "4",
+  "asks coi_rate_last_years in place of the removed coi_schedules count; part of that move"
+ ],
+ "Data.alloc": [
+  "1",
+  "per-policy allocation matrix; Projection reads the alloc_<id> column of the row"
+ ],
+ "Data.sa_pp_init": [
+  "1",
+  "per-policy subaccount value matrix; Projection reads the sa_pp_init_<id> column of the row"
+ ],
+ "Data.class_factor": [
+  "1",
+  "per-policy factor vector; its rate_class refusal moved into class_number, one move with it; factor read by .loc (3)"
+ ],
+ "Data.class_number": [
+  "1",
+  "numbers each policy's rate_class for its row; takes class_factor's refusal"
+ ],
+ "Data.surr_charge_rate_max": [
+  "1",
+  "per-policy vector; its refusals moved into surr_charge_number, one move with it; value read by .loc (3)"
+ ],
+ "Data.surr_charge_runoff_years": [
+  "1",
+  "per-policy vector; its refusals moved into surr_charge_number, one move with it; value read by .loc (3)"
+ ],
+ "Data.surr_charge_number": [
+  "1",
+  "numbers each policy's surrender schedule for its row; takes the refusals of the two removed vectors"
+ ],
+ "Data.has_surr_charge_schedule": [
+  "4",
+  "0/1 vector of schedule presence; replaced by surr_charge_number() in tbl.index"
+ ],
+ "Data.scenario_index": [
+  "1",
+  "the per-policy scenario number, built from the table and carried as a row column of model_points"
+ ],
+ "Projection.scenario_index": [
+  "1",
+  "accessor at [idx] replaced by the row's scenario_index column"
+ ],
+ "Projection.alloc": [
+  "4",
+  "range guard on i dropped for the KeyError of subaccount_id(i); read is now a row column (1)"
+ ],
+ "Projection.sa_pp_init": [
+  "4",
+  "range guard on i dropped for the KeyError of subaccount_id(i); read is now a row column (1)"
+ ],
+ "Projection.fund_expense_ann": [
+  "4",
+  "range guard on i dropped for the KeyError of .loc; keyed read (3)"
+ ],
+ "Projection.scenario_last_mth": [
+  "4",
+  "range guard on i dropped for the KeyError of .loc; keyed read (3)"
+ ],
+ "Projection.prem_persistency_py": [
+  "4",
+  "y < 1 guard dropped for the KeyError of .loc; keyed read (3)"
+ ],
+ "Projection.lapse_rate_base_py": [
+  "4",
+  "y < 1 guard dropped for the KeyError of .loc; keyed read (3)"
+ ],
+ "Projection.coi_rate_guar_at": [
+  "4",
+  "y < 1 guard dropped for the KeyError of .loc; keyed read (3)"
+ ],
+ "Projection.coi_rate_last_year": [
+  "4",
+  "no-scale guard dropped for the KeyError of .loc; keyed read (3)"
+ ],
+ "Projection.result_av": [
+  "3",
+  "subaccount_id(i), a keyed read of subaccounts_by_number, in place of the released id vector data.subaccounts()[i]"
+ ],
+ "Data.has_surr_charge": [
+  "1",
+  "a boolean column the released text parses through its text; the higher text reads the boolean from the row, as its Projection reader does"
+ ],
+ "Projection.subaccount_count": [
+  "4",
+  "the released count, read as the length of Data.subaccounts_by_number in place of the removed Data.subaccount_count; that cell's move"
+ ]
+}

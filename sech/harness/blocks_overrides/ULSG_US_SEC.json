@@ -1,0 +1,58 @@
+{
+ "Data.coi_schedules": [
+  "3",
+  "schedule count sizing the padded coi arrays removed; its coi_rates refusals (C) moved into coi_rate_last_ages, one move"
+ ],
+ "Data.coi_rate_last_ages": [
+  "3",
+  "padded per-schedule last-age array becomes a Series keyed by sex and class; the coi_rates refusals (C) moved in from the removed coi_schedules"
+ ],
+ "Data.coi_schedule": [
+  "3",
+  "checks the table through coi_rate_last_ages in place of the removed coi_schedules, one move with it"
+ ],
+ "Data.rop_last_anniv": [
+  "4",
+  "extent of the padded rop arrays removed; is_rop_anniv tests y in the table's index"
+ ],
+ "Data.rop_anniv_flags": [
+  "4",
+  "padded 0/1 anniversary flag array replaced by y in rop_table().index"
+ ],
+ "Data.class_factor": [
+  "1",
+  "per-policy factor vector removed; its rate_class refusal moved into model_points, one move; the factor is now read by .loc (3)"
+ ],
+ "Data.surr_charge_rate_max": [
+  "1",
+  "per-policy charge vector removed; its schedule refusal moved into model_points, one move; the charge is now read by .loc (3)"
+ ],
+ "Data.surr_charge_runoff_years": [
+  "1",
+  "per-policy run-off vector removed; its schedule refusal moved into model_points, one move; the years are now read by .loc (3)"
+ ],
+ "Data.has_surr_charge_schedule": [
+  "4",
+  "per-policy 0/1 membership vector replaced by the row's surr_charge_id in the table's index"
+ ],
+ "Projection.class_factor": [
+  "3",
+  "the factor table read by .loc at the row's rate_class in place of a per-policy vector"
+ ],
+ "Projection.surr_charge_rate_max": [
+  "3",
+  "the schedule table read by .loc at the row's surr_charge_id, with membership (4), in place of a per-policy vector"
+ ],
+ "Projection.surr_charge_runoff_years": [
+  "3",
+  "the schedule table read by .loc at the row's surr_charge_id, with membership (4), in place of a per-policy vector"
+ ],
+ "Data.has_surr_charge": [
+  "1",
+  "a boolean column the released text parses through its text; the higher text reads the boolean from the row, as its Projection reader does"
+ ],
+ "Data.rop_elected": [
+  "1",
+  "a boolean column the released text parses through its text; the higher text reads the boolean from the row, as its Projection reader does"
+ ]
+}

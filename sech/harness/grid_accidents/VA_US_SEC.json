@@ -1,0 +1,19 @@
+[
+ {
+  "class": "declared",
+  "cell": "model_point",
+  "extra_labels": [
+   "mort_schedule",
+   "fund_set_number",
+   "return_scenario_number",
+   "rate_scenario_number",
+   "gawa_grid_number",
+   "cdsc_number",
+   "txn_number",
+   "gawa_pct_zero_by_point"
+  ],
+  "released": "the point's row of the model point table",
+  "text": "the same row with the per-point numbers of its sex, fund set, return and rate scenarios, GAWA% grid, withdrawal charge scale and programme (Data.mort_schedule, Data.fund_set_number, Data.return_scenario_number, Data.rate_scenario_number, Data.gawa_grid_number, Data.cdsc_number, Data.txn_number, the released numbering) and Data.gawa_pct_zero_by_point as more columns (Data.model_points)",
+  "why": "bucket 1: the per-policy numbers and the per-point vector the released model holds in Data vectors and joins by position are columns of the row, the keys of the per-point joins; every released column is in the row with its value"
+ }
+]
