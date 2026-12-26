@@ -394,7 +394,7 @@ products/cancer/
 
 | File | Reference | Reader | Index | Contents |
 |---|---|---|---|---|
-| `model_point_table.csv` | `model_point_file` | `Data.model_point_table()` | `point_id` | ten model points; point 1 is the anchor |
+| `model_point_table.csv` | `model_point_file` | `Data.model_point_table()` | `point_id` | ten model points, each projecting the count in its `pols_if_init` column, 1.0 on all ten; point 1 is the anchor |
 | `mort_table.csv` | `mort_table_file` | `Data.mort_table()` | `sex`, `age` | all-cause mortality of the never-diagnosed, 만나이 15–100 |
 | `incidence_table.csv` | `incidence_table_file` | `Data.incidence_table()` | `sex`, `age` | 암 발생률 excluding C44 and C73, on the published ten-year grid |
 | `tier_share_table.csv` | `tier_share_file` | `Data.tier_share_table()` | `sex`, `age` | the three tier shares at anchors 20 / 40 / 60 / 80 |

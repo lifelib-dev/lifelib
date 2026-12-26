@@ -130,7 +130,11 @@ def product_copy(tmp_path, name):
     dest = tmp_path / "whole_life"
     shutil.copytree(MODEL_DIR.parent, dest,
                     ignore=shutil.ignore_patterns("__pycache__"))
-    return mx.read_model(dest / MODEL_DIR.name, name=name)
+    model = mx.read_model(dest / MODEL_DIR.name, name=name)
+    if model.Data.input_dir().resolve() != dest.resolve():
+        model.close()
+        pytest.fail(f"the copy reads its inputs from {model.Data.input_dir()}")
+    return model
 
 
 # ---------------------------------------------------------------------------
@@ -2085,7 +2089,7 @@ def test_the_shipped_mortality_table_obeys_its_own_construction_rule():
 
 
 def test_the_model_point_table_ships_ten_points_and_the_anchor_is_sourced(whole_life):
-    """Twenty columns, ten points, and point 1 is the cell the notes project.
+    """Twenty-one columns, ten points, and point 1 is the cell the notes project.
 
     Point 2 is the 표준형 comparison twin at the identical cell, so the pair differ in k
     and in the premium alone and every comparison the notes draw between them is a
@@ -2139,10 +2143,14 @@ def test_inputs_live_beside_the_model():
 
     The model folder holds formulas only, so a copy of it made without its parent's CSVs
     reads and then fails on first evaluation — which is the trade this layout makes, and
-    the reason the file set is asserted rather than assumed.
+    the reason the file set is asserted rather than assumed.  An SEC model shares the
+    directory and reads its own inputs beside these (KRLIB-SEC-PLAN.md KR1), so this asks
+    that the S model's are present, as uslib's, uklib's and jplib's product modules do;
+    that every CSV here is read by some model in the directory is the conventions suite's
+    check.
     """
     expected = {"model_point_table.csv", "mort_table.csv", "lapse_table.csv"}
-    assert expected == {p.name for p in MODEL_DIR.parent.iterdir()
+    assert expected <= {p.name for p in MODEL_DIR.parent.iterdir()
                         if p.suffix == ".csv"}
     assert not [p for p in MODEL_DIR.rglob("*.csv")]
 
@@ -2236,3 +2244,130 @@ def test_round_trip_reproduces_the_goldens(tmp_path):
         reread.close()
 
     assert model_files(dest) == model_files(MODEL_DIR)
+
+
+# ---------------------------------------------------------------------------
+# The count in force at issue
+
+#: ``result_pols()``'s count columns, each the point's count times the shipped point's.
+#: Every other column of it is a rate or a per-policy value, and the shipped point's.
+_COUNT_COLUMNS = ("pols_if", "pols_if_pay", "pols_waived", "pols_death", "pols_lapse",
+                  "pols_surr", "pols_reinstate")
+
+
+#: The points the count test reads and the count each carries, 2.0 and 0.5 by turns: points
+#: 1 and 2, and a point for each column the count reaches that is zero on both:
+#: ``pols_waived`` on point 7, the waiver's; ``claims_reduction`` and ``pols_reinstate`` on
+#: point 10, the 감액 and 부활 point.
+_COUNTED = {1: 2.0, 2: 0.5, 7: 2.0, 10: 0.5}
+
+#: The columns of ``result_cf()`` and count columns of ``result_pols()`` zero on every
+#: shipped point, which no point can show scaled: none.
+_ZERO_ON_EVERY_POINT = ()
+
+
+def _counted_copy(tmp_path, counts):
+    """The model read from a copy of the product in ``tmp_path`` whose points count as
+    ``counts``, ``{point_id: count}``, says, every other point the shipped 1.0."""
+    import csv
+    import shutil
+
+    import modelx as mx
+
+    shutil.copytree(MODEL_DIR, tmp_path / MODEL_DIR.name,
+                    ignore=shutil.ignore_patterns("__pycache__"))
+    for path in MODEL_DIR.parent.glob("*.csv"):
+        shutil.copy(path, tmp_path / path.name)
+    with open(tmp_path / "model_point_table.csv", newline="", encoding="utf-8") as f:
+        rows = list(csv.reader(f))
+    column = rows[0].index("pols_if_init")
+    for row in rows[1:]:
+        if int(row[0]) in counts:
+            row[column] = repr(counts[int(row[0])])
+    with open(tmp_path / "model_point_table.csv", "w", newline="",
+              encoding="utf-8") as f:
+        csv.writer(f, lineterminator="\n").writerows(rows)
+    model = mx.read_model(tmp_path / MODEL_DIR.name, name="WholeLife_KR_S_count")
+    if model.Data.input_dir().resolve() != tmp_path.resolve():
+        model.close()
+        pytest.fail(f"the copy reads its inputs from {model.Data.input_dir()}")
+    return model
+
+
+def _assert_scaled(shipped, counted, count):
+    """``counted``, a point of a copy counting ``count``, against ``shipped``, that point as
+    it ships: every column of ``result_cf()`` and the count columns of ``result_pols()``,
+    exactly ``count`` times the shipped point's; the other columns, the shipped point's
+    exactly; and every ``check_*`` holding.  A count of 2.0 or 0.5, a power of two, scales a
+    value that scales without a rounding.
+    """
+    import numpy as np
+
+    for report in ("result_cf", "result_pols"):
+        ds, dc = getattr(shipped, report)(), getattr(counted, report)()
+        assert list(dc.columns) == list(ds.columns), report
+        assert list(dc.index) == list(ds.index), report
+        if report == "result_pols":
+            assert set(_COUNT_COLUMNS) <= set(ds.columns)
+        for column in ds.columns:
+            if report == "result_pols" and column not in _COUNT_COLUMNS:
+                factor = 1.0
+            else:
+                factor = count
+            got = dc[column].to_numpy(dtype=float)
+            want = factor * ds[column].to_numpy(dtype=float)
+            exact = (got == want) | (np.isnan(got) & np.isnan(want))
+            assert exact.all(), (report, column, list(ds.index[~exact][:5]))
+    checks = [name for name, cells in counted.cells.items()
+              if name.startswith("check_") and not name.endswith("_resid")
+              and not cells.parameters]
+    failing = [name for name in checks if getattr(counted, name)() is not True]
+    assert checks and not failing, failing
+
+
+def _assert_every_count_column_read(shipped, points):
+    """Every column of ``result_cf()`` and every count column of ``result_pols()`` is
+    nonzero on a point of ``points`` of ``shipped``, the model as it ships, but those
+    :data:`_ZERO_ON_EVERY_POINT` names, which are zero on each: so that no column the count
+    reaches goes unread, and a point dropped from :data:`_COUNTED` cannot leave one so."""
+    import numpy as np
+
+    read = {}
+    for point in points:
+        for report in ("result_cf", "result_pols"):
+            frame = getattr(shipped.Projection[point], report)()
+            for column in frame.columns:
+                if report == "result_pols" and column not in _COUNT_COLUMNS:
+                    continue
+                values = np.abs(frame[column].to_numpy(dtype=float))
+                read[column] = read.get(column, False) or bool(np.nansum(values) > 0)
+    unread = sorted(column for column, nonzero in read.items() if not nonzero)
+    assert unread == sorted(_ZERO_ON_EVERY_POINT), unread
+
+
+def test_the_count_in_force_at_issue_is_the_model_point_column(whole_life, tmp_path):
+    """``pols_if_init()`` reads the model point table's ``pols_if_init`` column, the
+    policies the projection starts from, and every count and cash flow follows it.
+
+    The column is the float 1.0 on every shipped point, so a count written as a literal
+    would give the same numbers there.  A copy counting 2.0 and 0.5 by turns on the points
+    of :data:`_COUNTED` tells them apart, point by point (:func:`_assert_scaled`), and every
+    column the count reaches is nonzero on one of them
+    (:func:`_assert_every_count_column_read`).  The SEC model's harness renames the column
+    ``policy_count`` (KRLIB-SEC-PLAN.md §9 item 14).
+    """
+    table = whole_life.Data.model_point_table()
+    assert str(table["pols_if_init"].dtype) == "float64"
+    assert table["pols_if_init"].tolist() == [1.0] * len(table)
+    shipped_counts = [whole_life.Projection[p].pols_if_init() for p in table.index]
+    assert all(type(x) is float and x == 1.0 for x in shipped_counts)
+
+    model = _counted_copy(tmp_path, _COUNTED)
+    try:
+        for point, count in _COUNTED.items():
+            p = model.Projection[point]
+            assert p.pols_if_init() == count and p.pols_if(0) == count
+            _assert_scaled(whole_life.Projection[point], p, count)
+        _assert_every_count_column_read(whole_life, _COUNTED)
+    finally:
+        model.close()

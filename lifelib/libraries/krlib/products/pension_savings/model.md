@@ -591,7 +591,7 @@ on first evaluation.
 
 | File | Holds | Provenance |
 |---|---|---|
-| `model_point_table.csv` | Nine model points, twenty-one columns, indexed by `point_id` | Configuration. Point 1 is the notes' anchor cell: its model point is the one the published illustration is struck on [S2], its charge schedule the direct-channel product's [S1] |
+| `model_point_table.csv` | Nine model points, twenty-two columns, indexed by `point_id`, the last the count each projects, `pols_if_init`, 1.0 on all nine | Configuration. Point 1 is the notes' anchor cell: its model point is the one the published illustration is struck on [S2], its charge schedule the direct-channel product's [S1] |
 | `mort_table.csv` | Two annuitant vintages, both sexes, ages 0–120 | **[std]** Makeham construction on the annuitant basis. Anchored to six published rates [S1] [S7] and calibrated to the factors [S2] implies at two interest bases. **Not** a copy of any 보험개발원 table — none is public [REG-R4] [REG-R33] [REG-R34] |
 | `mort_anchor_table.csv` | The law parameters, the setback, the improvement factor, ω and the six published anchors | Anchors quoted [S1] [S7]; every derived row **[std]**. This is the file `check_mort_law` re-derives the shipped rates from |
 | `lapse_table.csv` | Two bases × three segments, **annual** rates by policy year | **[std]** throughout, and argued rather than fitted: no public Korean lapse statistic for this product exists [S13] [S19] [R13]. The projection applies `lapse_rate_mth` |

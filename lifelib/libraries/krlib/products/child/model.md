@@ -520,7 +520,7 @@ fails on first evaluation.
 
 | File | Reference | Reader | Contents |
 |---|---|---|---|
-| `model_point_table.csv` | `model_point_file` | `Data.model_point_table()` | ten model points, indexed by `point_id`; point 1 is the anchor |
+| `model_point_table.csv` | `model_point_file` | `Data.model_point_table()` | ten model points, indexed by `point_id`, each projecting the count in its `pols_if_init` column, 1.0 on all ten; point 1 is the anchor |
 | `mort_table.csv` | `mort_table_file` | `Data.mort_table()` | annual `mort_rate` by sex and 만나이 0–120, for the child **and** the 계약자 |
 | `incidence_table.csv` | `incidence_file` | `Data.incidence_table()` | eleven causes x two sexes x fourteen pivot ages |
 | `basis_table.csv` | `basis_file` | `Data.basis_table()` | thirteen scalar [std] parameters that turn an incidence into a cost |

@@ -197,6 +197,7 @@ in it:
 | `diag_module` | 0/1 — the four diagnosis lump sums | 1 |
 | `waiver_trigger` | enum {cancer_diag, none} | cancer_diag |
 | `cv_form` | enum {mijigeup, pyojun} | mijigeup (해약환급금 미지급형) |
+| `pols_if_init` | float — policies issued, read by `pols_if_init()` before the validity adjustment; 1.0 on every shipped point | 1.0 |
 
 Derived scalars on the anchor cell, all read off the model: `proj_len() = 721`,
 `pay_months() = 240`, `pols_if_init() = 1.0`, `surr_chg_months() = 84` and

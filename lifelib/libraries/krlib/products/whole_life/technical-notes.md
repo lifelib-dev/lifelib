@@ -170,6 +170,7 @@ governs all ten `krlib` products** [REG-R19].
 | `reduce_year` / `reduce_frac` | 감액 year, and the fraction of `SA` reduced | 0 / 0.0 |
 | `reinstate_rate` | 부활 proportion of the previous year's lapses | 0.0 |
 | `mort_be_factor` | multiplier on the table rate | 1.0 |
+| `pols_if_init` | policies in force at issue, read by `pols_if_init()`; 1.0 on every shipped point | 1.0 |
 
 **There is no issue-date attribute**, and that is a product fact rather than an omission:
 the projection runs on policy years, 보험나이 is fixed at the 계약일 and increments on the
@@ -207,7 +208,7 @@ Month quantities are indexed by `t`, month-end quantities by `d`.
 
 | Variable | Description | Updated |
 |---|---|---|
-| `pols_if(t)` | In-force probability at the **start** of month `t`; `pols_if(0) = 1` | monthly recursion |
+| `pols_if(t)` | In-force probability at the **start** of month `t`; `pols_if(0) = pols_if_init()` | monthly recursion |
 | `pols_if_pay(t)` | Of those, the cohort still **paying premium in cash**; the weight on premium and commission | monthly recursion |
 | `pols_waived(t)` | Of those, the cohort in the **납입면제** state: in force, paying nothing, accruing value as if paying | monthly recursion |
 | `pols_death(t)`, `pols_lapse(t)` | Expected deaths and 해지 in month `t` | decrement |

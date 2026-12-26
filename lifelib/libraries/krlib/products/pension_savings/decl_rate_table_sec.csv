@@ -1,0 +1,33 @@
+decl_path_id,from_mth,decl_rate,provenance
+base,0,0.0215,"[S2] 공시이율 2.15% at 2025-12, the rate the anchor illustration and every derived annuity factor are struck on; observed market range 2.1%-3.0% [S1] [S12]"
+floor,0,0.0,"[std] the 최저보증이율 scenario: the declared rate is driven below the ladder at every duration, so the fund is credited at the guarantee - the second column of the published illustration [S2]"
+hybrid,0,0.035,[S11] the one retrieved hybrid design: 연복리 3.5% 확정이율 for the first five contract years
+hybrid,60,0.0215,[S11] the ordinary declared rate from the sixth contract year; level at the composite's 2.15% [S2]
+base-M12,0,0.0215,"[S2] 공시이율 2.15% at 2025-12, the rate the anchor illustration and every derived annuity factor are struck on; observed market range 2.1%-3.0% [S1] [S12]"
+base-M84,0,0.0215,"[S2] 공시이율 2.15% at 2025-12, the rate the anchor illustration and every derived annuity factor are struck on; observed market range 2.1%-3.0% [S1] [S12]"
+base-M125,0,0.0215,"[S2] 공시이율 2.15% at 2025-12, the rate the anchor illustration and every derived annuity factor are struck on; observed market range 2.1%-3.0% [S1] [S12]"
+base-M240,0,0.0215,"[S2] 공시이율 2.15% at 2025-12, the rate the anchor illustration and every derived annuity factor are struck on; observed market range 2.1%-3.0% [S1] [S12]"
+base-M299,0,0.0215,"[S2] 공시이율 2.15% at 2025-12, the rate the anchor illustration and every derived annuity factor are struck on; observed market range 2.1%-3.0% [S1] [S12]"
+base-M300,0,0.0215,"[S2] 공시이율 2.15% at 2025-12, the rate the anchor illustration and every derived annuity factor are struck on; observed market range 2.1%-3.0% [S1] [S12]"
+base-M301,0,0.0215,"[S2] 공시이율 2.15% at 2025-12, the rate the anchor illustration and every derived annuity factor are struck on; observed market range 2.1%-3.0% [S1] [S12]"
+base-M420,0,0.0215,"[S2] 공시이율 2.15% at 2025-12, the rate the anchor illustration and every derived annuity factor are struck on; observed market range 2.1%-3.0% [S1] [S12]"
+base-M965,0,0.0215,"[S2] 공시이율 2.15% at 2025-12, the rate the anchor illustration and every derived annuity factor are struck on; observed market range 2.1%-3.0% [S1] [S12]"
+base-M481,0,0.0215,"[S2] 공시이율 2.15% at 2025-12, the rate the anchor illustration and every derived annuity factor are struck on; observed market range 2.1%-3.0% [S1] [S12]"
+base-M421,0,0.0215,"[S2] 공시이율 2.15% at 2025-12, the rate the anchor illustration and every derived annuity factor are struck on; observed market range 2.1%-3.0% [S1] [S12]"
+base-M659,0,0.0215,"[S2] 공시이율 2.15% at 2025-12, the rate the anchor illustration and every derived annuity factor are struck on; observed market range 2.1%-3.0% [S1] [S12]"
+base-M361,0,0.0215,"[S2] 공시이율 2.15% at 2025-12, the rate the anchor illustration and every derived annuity factor are struck on; observed market range 2.1%-3.0% [S1] [S12]"
+floor-M30,0,0.0,"[std] the 최저보증이율 scenario: the declared rate is driven below the ladder at every duration, so the fund is credited at the guarantee - the second column of the published illustration [S2]"
+floor-M60,0,0.0,"[std] the 최저보증이율 scenario: the declared rate is driven below the ladder at every duration, so the fund is credited at the guarantee - the second column of the published illustration [S2]"
+floor-M61,0,0.0,"[std] the 최저보증이율 scenario: the declared rate is driven below the ladder at every duration, so the fund is credited at the guarantee - the second column of the published illustration [S2]"
+hybrid-M30,0,0.035,[S11] the one retrieved hybrid design: 연복리 3.5% 확정이율 for the first five contract years
+hybrid-M30,30,0.0215,[S11] the ordinary declared rate from the sixth contract year; level at the composite's 2.15% [S2]
+hybrid-M61,0,0.0215,[S11] the ordinary declared rate from the sixth contract year; level at the composite's 2.15% [S2]
+base-M100,0,0.0215,"[S2] 공시이율 2.15% at 2025-12, the rate the anchor illustration and every derived annuity factor are struck on; observed market range 2.1%-3.0% [S1] [S12]"
+base-M180,0,0.0215,"[S2] 공시이율 2.15% at 2025-12, the rate the anchor illustration and every derived annuity factor are struck on; observed market range 2.1%-3.0% [S1] [S12]"
+base-M200,0,0.0215,"[S2] 공시이율 2.15% at 2025-12, the rate the anchor illustration and every derived annuity factor are struck on; observed market range 2.1%-3.0% [S1] [S12]"
+base-M324,0,0.0215,"[S2] 공시이율 2.15% at 2025-12, the rate the anchor illustration and every derived annuity factor are struck on; observed market range 2.1%-3.0% [S1] [S12]"
+base-M325,0,0.0215,"[S2] 공시이율 2.15% at 2025-12, the rate the anchor illustration and every derived annuity factor are struck on; observed market range 2.1%-3.0% [S1] [S12]"
+base-M444,0,0.0215,"[S2] 공시이율 2.15% at 2025-12, the rate the anchor illustration and every derived annuity factor are struck on; observed market range 2.1%-3.0% [S1] [S12]"
+hybrid-F13,13,0.035,[S11] the one retrieved hybrid design: 연복리 3.5% 확정이율 for the first five contract years
+hybrid-F13,73,0.0215,[S11] the ordinary declared rate from the sixth contract year; level at the composite's 2.15% [S2]
+base-F25,25,0.0215,"[S2] 공시이율 2.15% at 2025-12, the rate the anchor illustration and every derived annuity factor are struck on; observed market range 2.1%-3.0% [S1] [S12]"

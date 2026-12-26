@@ -151,6 +151,13 @@ def check():
     spec = importlib.util.spec_from_file_location("check_sec_harness_jp", TOOL)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    # The repository's deliberate divergences name what the repository's harnesses hold,
+    # krlib's FINGERPRINT_RTOL among them, which no synthetic file holds: each would read
+    # as stale, or as naming no copy, in every synthetic comparison.  So the tests run on
+    # none, each that needs one setting its own, and the repository's are kept for a test
+    # that reads the repository's files.
+    module.REPOSITORY_DIVERGENCES = module.DIVERGENCES
+    module.DIVERGENCES = {}
     return module
 
 
@@ -512,16 +519,17 @@ def test_a_divergence_with_its_reason_is_reported_as_allowed(check, capsys, tmp_
 def test_a_copy_whose_name_gives_no_library_is_refused(check, capsys, tmp_path):
     """Given two paths, the second's library is its file name's, ``jp_sec_support.py``
     jplib's and ``uk_sec_support.py`` uklib's; a copy named otherwise gives no library, and
-    is not compared, exit 2, the refusal naming the names that do."""
+    is not compared, exit 2, the refusal naming the names that do, krlib's among them since
+    its M0, which made ``kr_sec_support.py`` a copy's name."""
     us, jp = _pair(tmp_path)
-    other = jp.with_name("kr_sec_support.py")
+    other = jp.with_name("xx_sec_support.py")
     jp.rename(other)
     code, out = _run(check, capsys, (us, other))
     assert code == 2, out
     assert out.startswith("check_sec_harness: refused: ") and (
-        "kr_sec_support.py: its name gives no library; a copy of uslib's harness is named "
+        "xx_sec_support.py: its name gives no library; a copy of uslib's harness is named "
         "as its library names it, uk_sec_support.py, uklib's or jp_sec_support.py, "
-        "jplib's") in out, out
+        "jplib's or kr_sec_support.py, krlib's") in out, out
 
 
 # A spelling of uklib's, the other copy's, in jplib's code: what replaces what, and the

@@ -442,7 +442,7 @@ read, so the model works wherever the repository is checked out.
 
 | Reference | Cells | File | Keyed on |
 |---|---|---|---|
-| `model_point_file` | `data.model_point_table()` | `model_point_table.csv` | `point_id` |
+| `model_point_file` | `data.model_point_table()` | `model_point_table.csv` | `point_id`; each point projects the count in its `pols_if_init` column, 1.0 on all ten |
 | `mort_table_file` | `data.mort_table()` | `mort_table.csv` | `(sex, age)`, age in **보험나이** |
 | `charge_table_file` | `data.charge_table()` | `charge_table.csv` | `shape` |
 | `crediting_table_file` | `data.crediting_table()` | `crediting_table.csv` | none; a duration-band test |

@@ -548,13 +548,15 @@ def mort_be_factor():
 
 
 def pols_if_init():
-    """The number of policies in force at ``t = 0``: one.
+    """The number of policies in force at ``t = 0``, the model point's ``pols_if_init``
+    column.
 
-    Every model point is a single policy, so the whole projection reads as an amount per
-    policy issued.  On a **태아** contract "in force" at ``t = 0`` means the contract is on
-    risk for the 태아보장기간 limbs and for the premium — not that the insured exists.
+    1.0 on every shipped point: every model point is a single policy, so the whole
+    projection reads as an amount per policy issued.  On a **태아** contract "in force" at
+    ``t = 0`` means the contract is on risk for the 태아보장기간 limbs and for the premium —
+    not that the insured exists.
     """
-    return 1.0
+    return float(model_point()["pols_if_init"])
 
 
 # --- the timeline ---
@@ -991,10 +993,11 @@ def pols_if(t):
     """l(t): the number of policies in force at the **start** of policy month t.
 
     ``pols_pay(t) + pols_waived(t)``: not voided, not dead, not lapsed and not matured,
-    whether or not the premium is being waived.  ``pols_if(0) = pols_if_init() = 1``.  This
-    is the weight on every cash flow of the same :func:`result_cf` row.  Before birth it is
-    the probability that the contract is still valid; from birth it is the probability that
-    the insured is alive and the contract in force.
+    whether or not the premium is being waived.  ``pols_if(0) = pols_if_init()``, 1.0 on
+    every shipped point.  This is the weight on every cash flow of the same
+    :func:`result_cf` row.  Per policy issued, before birth it is the probability that the
+    contract is still valid; from birth it is the probability that the insured is alive and
+    the contract in force.
     """
     if t < 0 or t >= proj_len():
         return 0.0

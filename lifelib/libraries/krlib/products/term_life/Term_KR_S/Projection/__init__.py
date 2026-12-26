@@ -135,7 +135,9 @@ w^m(t)                     lapse_rate_mth(t)               Monthly lapse decreme
 d(t)                       renewal_decline_rate(t)         Renewal-decline rate
 d_0                        renewal_decline_base            Flat decline rate, 20%
 beta, d_max                renewal_decline_beta, _max      Decline elasticity module
-l(t)                       pols_if(t)                      In force at time t, l(0) = 1
+l(0)                       pols_if_init()                  Policies in force at issue,
+                                                           the model point's column
+l(t)                       pols_if(t)                      In force at time t
 (within-year)              pols_if_at(t, timing)           BEF_DECR / BEF_LAPSE / ...
 D(t)                       pols_death(t)                   Expected death claims
 (none)                     pols_lapse(t)                   Ordinary lapses
@@ -840,7 +842,7 @@ def mort_rate(t):
     so the cheapest carrier prices at 0.74x the anchor before any margin is removed.  A
     round 0.85 sits between that and unity and the technical notes carry the sensitivity.
     """
-    return min(1.0, mort_be_factor * mort_rate_base(t))              # noqa: F821
+    return min(mort_be_factor * mort_rate_base(t), 1.0)              # noqa: F821
 
 
 def mort_rate_mth(t):
@@ -872,7 +874,7 @@ def acc_mort_share(t):
     rather than price separately.  Reported on every model point; it enters the cash
     flows only where :func:`acc_death` is on.
     """
-    return min(1.0, acc_mort_rate_at_age(age(t)) / mort_rate_at_age(age(t)))
+    return min(acc_mort_rate_at_age(age(t)) / mort_rate_at_age(age(t)), 1.0)
 
 
 def lapse_rate(t):
@@ -975,8 +977,8 @@ def renewal_decline_rate(t):
     if (t + 1) % (12 * policy_term()) != 0 or t >= proj_len() - 1:
         return 0.0
     jump = prem_pp(t + 1) / prem_pp(t)
-    return min(renewal_decline_max,                                  # noqa: F821
-               renewal_decline_base * jump ** renewal_decline_beta)  # noqa: F821
+    return min(renewal_decline_base * jump ** renewal_decline_beta,  # noqa: F821
+               renewal_decline_max)                                  # noqa: F821
 
 
 def pay_factor(k):
@@ -1098,12 +1100,13 @@ def cum_prem_pp(t):
 
 
 def pols_if_init():
-    """l(0) = 1: the model point is one policy, projected on an expected basis.
+    """l(0): the policies in force at issue, the model point's ``pols_if_init`` column.
 
-    Survivorship multiplies the per-policy cash flows; no aggregation logic is specified
-    in the technical notes and none is implemented.
+    1.0 on every shipped point: the model point is one policy, projected on an expected
+    basis.  Survivorship multiplies the per-policy cash flows; no aggregation logic is
+    specified in the technical notes and none is implemented.
     """
-    return 1.0
+    return float(model_point()["pols_if_init"])
 
 
 def pols_if(t):

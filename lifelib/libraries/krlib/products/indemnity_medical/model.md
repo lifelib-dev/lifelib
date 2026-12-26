@@ -418,7 +418,7 @@ on first evaluation.
 
 | File | Reference | Reader | Contents |
 |---|---|---|---|
-| `model_point_table.csv` | `model_point_file` | `Data.model_point_table()` | ten policy configurations, indexed by `point_id` |
+| `model_point_table.csv` | `model_point_file` | `Data.model_point_table()` | ten policy configurations, indexed by `point_id`, each with its `policy_id` label and projecting the count in its `pols_if_init` column, 1.0 on all ten |
 | `mort_table.csv` | `mort_table_file` | `Data.mort_table()` | **[std]** Makeham construction, sex × 만나이 0–110, 222 rows |
 | `lapse_table.csv` | `lapse_table_file` | `Data.lapse_table()` | **[std]** annual lapse by policy year 1–10, last row applying onward |
 | `utilisation_table.csv` | `utilisation_table_file` | `Data.utilisation_table()` | **[std]** annual claim frequencies and mean stay, sex × five-year band, 36 rows |

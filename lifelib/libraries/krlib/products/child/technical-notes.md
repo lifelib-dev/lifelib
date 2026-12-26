@@ -253,6 +253,7 @@ family buys the indemnity layer as `Medical_KR_S` and the fixed-benefit layer as
 | `prem_discount_rate` / `_mths` | the 2026 저출산 discount [R6] | 0 / 0 |
 | `lapse_basis` | enum {loglinear, disclosed, flat} | loglinear |
 | `mort_be_factor` | multiplier from table to best estimate | 1.0 |
+| `pols_if_init` | float — policies in force at issue, read by `pols_if_init()`; 1.0 on every shipped point | 1.0 |
 
 Derived scalars on the anchor cell, all read off the shipped model:
 
@@ -306,7 +307,7 @@ to 16, giving an office premium of **₩31,000 to `t = 16` and ₩28,000 from `t
 
 | Variable | Description | Updated |
 |---|---|---|
-| `pols_pay(t)` | In force at the start of month `t` and **still paying premium**; `pols_pay(0) = pols_if_init() = 1` | monthly recursion |
+| `pols_pay(t)` | In force at the start of month `t` and **still paying premium**; `pols_pay(0) = pols_if_init()` | monthly recursion |
 | `pols_waived(t)` | In force with the premium **waived**, on either life; `pols_waived(0) = 0` | monthly recursion |
 | `pols_if(t)` | `pols_pay(t) + pols_waived(t)` — total in force at the start of `t` | derived |
 | `pols_waiver_entry(t)` (`e`) | Policies whose waiver fires in month `t`, drawn from the paying compartment after the void | derived |
@@ -785,7 +786,7 @@ years of lapses.
 ### The in-force recursion, in two compartments
 
 Within month `t` the order is **void, then the waiver, then mortality, then lapse**
-**[std order]**. For `0 <= t < n`, with `l_P(0) = 1` and `l_W(0) = 0`:
+**[std order]**. For `0 <= t < n`, with `l_P(0) = pols_if_init()` and `l_W(0) = 0`:
 
     e(t)       = l_P(t) ( 1 − v(t) ) ω_m(t)
 

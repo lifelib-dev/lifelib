@@ -423,12 +423,13 @@ def premium_mth_pp():
 
 
 def pols_if_init():
-    """l(0): the in-force count the projection opens on, one policy.
+    """l(0): the in-force count the projection opens on, the model point's
+    ``pols_if_init`` column.
 
-    Every model point is a single new-business policy at duration zero, so the opening
-    exposure is 1 and :func:`result_cf` opens at ``t = 0``.
+    1.0 on every shipped point: every model point is a single new-business policy at
+    duration zero, so the opening exposure is 1 and :func:`result_cf` opens at ``t = 0``.
     """
-    return 1.0
+    return float(model_point()["pols_if_init"])
 
 
 # --- the timeline ---
@@ -499,7 +500,7 @@ def mort_rate_light(t):
     in the severe grades and a light-grade life is materially healthier than the cohort that
     study observed.  There is **no observed range**.
     """
-    return min(1.0, light_mort_mult * mort_rate(t))                  # noqa: F821
+    return min(light_mort_mult * mort_rate(t), 1.0)                  # noqa: F821
 
 
 def mort_rate_light_mth(t):
@@ -525,7 +526,7 @@ def mort_rate_care(t):
     the annuity's run-off in opposite directions at once.  That coupling is the least obvious
     property of this model and the technical notes vary it in a sensitivity.
     """
-    return min(1.0, care_mort_mult * mort_rate(t))                   # noqa: F821
+    return min(care_mort_mult * mort_rate(t), 1.0)                   # noqa: F821
 
 
 def mort_rate_care_mth(t):
@@ -540,7 +541,7 @@ def mort_rate_dem_mth(t):
     light-grade and the care-state multiples: a CDR 1 diagnosis is a lighter state than a
     1·2등급 certification and a heavier one than a 3~5등급.  No source gives it.
     """
-    return 1.0 - (1.0 - min(1.0, dem_mort_mult * mort_rate(t))) ** (1.0 / 12.0)  # noqa: F821
+    return 1.0 - (1.0 - min(dem_mort_mult * mort_rate(t), 1.0)) ** (1.0 / 12.0)  # noqa: F821
 
 
 # --- lapse ---
@@ -725,18 +726,18 @@ def mort_force_at(x):
     rate difference is not a hazard difference and the excess-mortality term of the identity
     is a difference of hazards.
     """
-    return -math.log(1.0 - min(0.999999, mort_rate_at_age(x)))       # noqa: F821
+    return -math.log(1.0 - min(mort_rate_at_age(x), 0.999999))       # noqa: F821
 
 
 def mort_force_light_at(x):
     """mu_L(x): the force of mortality of a light-grade life **[std]**."""
-    q = min(0.999999, light_mort_mult * mort_rate_at_age(x))         # noqa: F821
+    q = min(light_mort_mult * mort_rate_at_age(x), 0.999999)         # noqa: F821
     return -math.log(1.0 - q)                                        # noqa: F821
 
 
 def mort_force_care_at(x):
     """mu_C(x): the force of mortality of a life in the care state **[std]**."""
-    q = min(0.999999, care_mort_mult * mort_rate_at_age(x))          # noqa: F821
+    q = min(care_mort_mult * mort_rate_at_age(x), 0.999999)          # noqa: F821
     return -math.log(1.0 - q)                                        # noqa: F821
 
 
@@ -786,8 +787,8 @@ def prog_rate_at(x):
     pl = prev_light_at(x)
     if pl <= 1e-12:
         return 0.0
-    return min(prog_rate_cap,                                        # noqa: F821
-               (1.0 - direct_entry_share) * inflow_care_at(x) / pl)  # noqa: F821
+    return min((1.0 - direct_entry_share) * inflow_care_at(x) / pl,  # noqa: F821
+               prog_rate_cap)                                        # noqa: F821
 
 
 def inc_rate_direct_at(x):
@@ -995,7 +996,7 @@ def dem_inc_rate_at(x):
     """
     xe = max(float(x), float(sub65_age))                             # noqa: F821
     p = dem_prev_at(xe)
-    q = min(0.999999, dem_mort_mult * mort_rate_at_age(xe))          # noqa: F821
+    q = min(dem_mort_mult * mort_rate_at_age(xe), 0.999999)          # noqa: F821
     mu_d = -math.log(1.0 - q)                                        # noqa: F821
     mu_h = mort_force_at(xe)
     mu_bar = (1.0 - p) * mu_h + p * mu_d
@@ -1116,10 +1117,10 @@ def pols_if(t):
     """l(t): the number of policies in force at the **start** of policy month t.
 
     ``pols_act(t) + pols_care(t)``: alive, not lapsed, not voided and not matured, whether or
-    not the premium is being waived.  ``pols_if(0) = pols_if_init() = 1``.  This is the
-    weight on every cash flow of the same :func:`result_cf` row.  On the frame's last row,
-    ``t = proj_len() - 1``, it is the count that reaches the 90세 계약해당일, and it is paid
-    **nothing**: there is no 만기환급금 on a 순수보장성 contract.
+    not the premium is being waived.  ``pols_if(0) = pols_if_init()``, 1.0 on every shipped
+    point.  This is the weight on every cash flow of the same :func:`result_cf` row.  On the
+    frame's last row, ``t = proj_len() - 1``, it is the count that reaches the 90세
+    계약해당일, and it is paid **nothing**: there is no 만기환급금 on a 순수보장성 contract.
     """
     if t < 0 or t >= proj_len():
         return 0.0
@@ -1290,7 +1291,7 @@ def pols_dem(t):
     s = t - 1
     carried = ((pols_dem(s) + pols_entry_dem(s))
                * (1.0 - mort_rate_dem_mth(s)))
-    return min(pols_if(t), carried)
+    return min(carried, pols_if(t))
 
 
 def pols_entry_dem(t):
