@@ -14,6 +14,13 @@ Updates
     Follow <a href="https://www.linkedin.com/company/lifelib" target="_blank">lifelib on LinkedIn</a>
     for more frequent updates.</p>
 
+* *26 December 2026:*
+  lifelib :ref:`v0.17.8<relnotes_v0.17.8>` is released.
+  Ten in-force models, one for each product of :mod:`~krlib`,
+  are added. Each runs the library's ``_KR_S`` model for the product
+  from a valuation date, projecting the policies in force there
+  together with new business.
+
 * *20 December 2026:*
   lifelib :ref:`v0.17.7<relnotes_v0.17.7>` is released.
   Nine in-force models, one for each product of :mod:`~jplib`,
@@ -41,6 +48,8 @@ Updates
   curve and one calculating the TVOG of savings policies under them.
   lifelib now requires SciPy.
 
+.. Latest Updates End
+
 * *15 November 2026:*
   lifelib :ref:`v0.17.3<relnotes_v0.17.3>` is released.
   Twelve in-force models, one for each product of :mod:`~uslib`,
@@ -48,8 +57,6 @@ Updates
   from a valuation date, projecting the policies in force there
   together with new business. lifelib now requires Python 3.10 or
   newer.
-
-.. Latest Updates End
 
 * *10 October 2026:*
   lifelib :ref:`v0.17.2<relnotes_v0.17.2>` is released.
