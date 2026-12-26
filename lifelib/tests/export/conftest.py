@@ -11,7 +11,15 @@ for the same reason.
 Nothing is written into ``lifelib/libraries``. Besides the usual reason not to write into
 the source tree, ``setup.py``'s ``get_package_data`` walks that directory and sweeps every
 ``*.py`` it finds into ``package_data``, so a stray export would ship in the wheel.
+
+An export is dropped once its tests are done, by :func:`forget`. Python keeps an imported
+package in ``sys.modules`` until something takes it out, and with it every value the
+comparison cached for every model point. Nothing reads one again, yet each would stay for
+the rest of the run, which CI makes in one process: about 11 GB over the 95 models
+registered when this was written, against 2 GB with each one dropped. CI's macOS runners
+have 7 GB.
 """
+import gc
 import importlib
 import shutil
 import sys
@@ -55,6 +63,26 @@ def exporter_qualifies_names(tmp_path_factory):
     return generated.count("self.other(") == 2
 
 
+def forget(package_name):
+    """Take an imported package and its modules out of ``sys.modules``.
+
+    Its objects refer to each other, so they go at the next full collection and not here.
+    """
+    for name in list(sys.modules):
+        if name == package_name or name.startswith(package_name + "."):
+            del sys.modules[name]
+
+
+@pytest.fixture(scope="module", autouse=True)
+def last_export_collected():
+    """Collect the module's last model and export, which no next one follows to do it.
+
+    Set up before :func:`exported` and so torn down after it.
+    """
+    yield
+    gc.collect()
+
+
 @pytest.fixture(scope="module", params=MODELS, ids=IDS)
 def exported(request, tmp_path_factory, exporter_qualifies_names):
     """One registered model, as ``(name, modelx model, exported model, package folder)``.
@@ -62,7 +90,11 @@ def exported(request, tmp_path_factory, exporter_qualifies_names):
     Module-scoped, so each model is read and exported once and every test below shares it.
     The modelx model is read from the library itself while the exported one runs out of the
     copy, so the two sides of the comparison do not share a directory.
+
+    The model before this one is collected here, at the next one's setup: pytest holds a
+    fixture's value until its teardown has returned, so the teardown cannot collect it.
     """
+    gc.collect()
     if not exporter_qualifies_names:
         pytest.skip(
             "this modelx exporter leaves model references after a generator expression "
@@ -90,3 +122,4 @@ def exported(request, tmp_path_factory, exporter_qualifies_names):
         yield name, model, nomx, package
     finally:
         model.close()
+        forget(name + "_nomx")
