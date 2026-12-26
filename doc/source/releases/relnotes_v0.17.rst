@@ -13,6 +13,59 @@ If you're using Anaconda, use the ``conda`` command instead::
     >>> conda update lifelib
 
 
+.. _relnotes_v0.17.8:
+
+lifelib v0.17.8 (26 December 2026)
+==================================
+
+Enhancements
+----------------
+
+This release adds ten in-force models to :mod:`~krlib`, one for
+each of its ten products: ``WholeLife_KR_SEC``, ``Term_KR_SEC``,
+``CI_KR_SEC``, ``Medical_KR_SEC``, ``Cancer_KR_SEC``, ``LTC_KR_SEC``,
+``Child_KR_SEC``, ``Pension_KR_SEC``, ``VA_KR_SEC`` and
+``Immediate_KR_SEC``. As the ``SEC`` models of :mod:`~uslib`,
+:mod:`~uklib` and :mod:`~jplib` do, each runs the library's ``_KR_S``
+model for the same product from a valuation date, taking policies
+already in force there and policies to be written in the ten years
+after it, and reads the ``_KR_S`` model's assumption tables in place,
+every assumption unchanged. Each product's page gains In-Force
+Implementation Notes and the new model's cells reference. The models
+are mechanics demonstrations, not pricing or reserving results. Their
+test suites hold each one to its ``_KR_S`` twin bit for bit, and, like
+the other three libraries', run on Python 3.13, with the tests that
+depend on how ``sum()`` adds floats also run on 3.11. The tests that
+compile the models are skipped in lifelib.
+
+Changes
+------------
+
+* All of :mod:`~krlib`'s ``_KR_S`` models now read the number of
+  policies in force at issue from the ``pols_if_init`` column of their
+  model point tables, which is 1.0 on every model point shipped. The
+  column is new to the tables of seven models: ``WholeLife_KR_S``,
+  ``Term_KR_S``, ``Medical_KR_S``, ``Cancer_KR_S``, ``LTC_KR_S``,
+  ``Child_KR_S`` and ``Pension_KR_S``. A model point table of your own
+  for any of these needs the column added. No result changes.
+
+* In six of :mod:`~krlib`'s ``_KR_S`` models, a rate that is NaN now
+  stays NaN where it is capped, instead of being read as the cap.
+
+* The model point table of :mod:`~krlib`'s ``Medical_KR_S`` gains a
+  ``policy_id`` column, as the library's other tables have.
+
+* :mod:`~krlib` now ships ``build_sec_cy.py`` at the library's root, as
+  :mod:`~uslib`, :mod:`~uklib` and :mod:`~jplib` do. It compiles an
+  ``SEC`` model with modelx-cython, and is the same file in all four
+  libraries.
+
+* The test suite that exports every model with ``Model.export`` and
+  checks the exported package against the model it came from now
+  covers :mod:`~krlib`'s ten ``SEC`` models as well, bringing it to
+  95 models. It now releases each exported package once its tests are
+  done, which reduces the memory a full run needs.
+
 .. _relnotes_v0.17.7:
 
 lifelib v0.17.7 (20 December 2026)
