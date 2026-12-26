@@ -338,30 +338,40 @@ def _flat(doc):
     return " ".join((doc or "").split())
 
 
-def _reread(suffix):
-    """A private copy of the model, for tests that move a Reference."""
-    return mx.read_model(MODEL_DIR, name="Medical_KR_S_" + suffix)
-
-
 class _swapped:
     """Context manager: a private model reading an alternative CSV for one table.
 
     The CSV has to live in ``input_dir()``, which is the model folder's parent, because
-    that is where :func:`Data.input_dir` resolves to; it is written on entry and removed
-    on exit so the directory is left exactly as it was found.  This is the mechanism the
-    external-file layout buys and the one a user with a company basis would use.
+    that is where :func:`Data.input_dir` resolves to.  So the model folder and every CSV
+    beside it are copied into ``tmp_path / suffix``, the model is read from the copy and
+    held to read its own inputs, and the CSV is written there, beside the copy.  Written
+    into the product folder, even for the length of one test, it would be a CSV beside
+    ``Medical_KR_SEC`` too, which reads the folder's tables (KRLIB-SEC-PLAN.md KR1): a run
+    of that model's tests on the same checkout meanwhile would see it, and a run killed
+    inside the test would leave it behind, failing the conventions' check that every CSV
+    there is read.  This is the mechanism the external-file layout buys and the one a user
+    with a company basis would use.
     """
 
-    def __init__(self, suffix, ref, frame, name, **to_csv):
+    def __init__(self, tmp_path, suffix, ref, frame, name, **to_csv):
+        self.root = tmp_path / suffix
         self.suffix, self.ref, self.frame, self.name, self.kw = \
             suffix, ref, frame, name, to_csv
         self.model = None
-        self.path = None
 
     def __enter__(self):
-        self.model = _reread(self.suffix)
-        self.path = pathlib.Path(self.model.Data.input_dir()) / self.name
-        self.frame.to_csv(self.path, **self.kw)
+        import shutil
+
+        shutil.copytree(MODEL_DIR, self.root / MODEL_DIR.name,
+                        ignore=shutil.ignore_patterns("__pycache__"))
+        for csv in CSV_DIR.glob("*.csv"):
+            shutil.copy(csv, self.root / csv.name)
+        self.model = mx.read_model(self.root / MODEL_DIR.name,
+                                   name="Medical_KR_S_" + self.suffix)
+        if pathlib.Path(self.model.Data.input_dir()).resolve() != self.root.resolve():
+            self.model.close()
+            pytest.fail(f"the copy reads its inputs from {self.model.Data.input_dir()}")
+        self.frame.to_csv(self.root / self.name, **self.kw)
         setattr(self.model.Data, self.ref, self.name)
         self.model.clear_all()
         return self.model
@@ -369,8 +379,6 @@ class _swapped:
     def __exit__(self, *exc):
         if self.model is not None:
             self.model.close()
-        if self.path is not None:
-            self.path.unlink(missing_ok=True)
         return False
 
 
@@ -1238,7 +1246,8 @@ def test_the_three_published_frames_and_the_sign_they_carry(kr_medical_anchor):
 # Known modeling pitfalls, one test each
 
 
-def test_pitfall_do_not_multiply_a_rate_by_the_boheom_gaipgeumaek(indemnity_medical):
+def test_pitfall_do_not_multiply_a_rate_by_the_boheom_gaipgeumaek(indemnity_medical,
+                                                                   tmp_path):
     """Pitfall: multiplying a rate by the 보험가입금액. There is no sum assured here.
 
     The ₩50,000,000 is an annual **cap** and may appear only inside a ``min``.  Any
@@ -1258,7 +1267,7 @@ def test_pitfall_do_not_multiply_a_rate_by_the_boheom_gaipgeumaek(indemnity_medi
     table = indemnity_medical.Data.model_point_table()
     tenfold = table.copy()
     tenfold.loc[1, "annual_limit"] = 500000000.0
-    with _swapped("lim10", "model_point_file", tenfold,
+    with _swapped(tmp_path, "lim10", "model_point_file", tenfold,
                   "model_point_table_lim10.csv") as model:
         p = model.Projection[1]
         assert p.annual_limit() == 500000000.0
@@ -1266,7 +1275,7 @@ def test_pitfall_do_not_multiply_a_rate_by_the_boheom_gaipgeumaek(indemnity_medi
             "a slack limit moved the claim, so it is not inside a min"
     tiny = table.copy()
     tiny.loc[1, "annual_limit"] = 20000.0
-    with _swapped("limtiny", "model_point_file", tiny,
+    with _swapped(tmp_path, "limtiny", "model_point_file", tiny,
                   "model_point_table_limtiny.csv") as model:
         p = model.Projection[1]
         assert p.ge_limit_factor(1) == pytest.approx(0.5066574378, abs=5e-10)
@@ -1349,7 +1358,7 @@ def test_pitfall_the_public_ceiling_is_an_exclusion_from_covered_loss_not_a_bene
 
 
 def test_pitfall_the_two_million_won_cap_sits_on_the_retention_that_survives_the_ceiling(
-        indemnity_medical):
+        indemnity_medical, tmp_path):
     """Pitfall: taking the ₩2,000,000 inpatient cap before the 본인부담상한제, or beside it.
 
     Both reduce the insured's retention on heavy 급여 use, so the order is fixed: the
@@ -1376,7 +1385,7 @@ def test_pitfall_the_two_million_won_cap_sits_on_the_retention_that_survives_the
     table = indemnity_medical.Data.model_point_table()
     heavy = table.copy()
     heavy.loc[8, "util_mult"] = 1000.0
-    with _swapped("cap", "model_point_file", heavy,
+    with _swapped(tmp_path, "cap", "model_point_file", heavy,
                   "model_point_table_cap.csv") as model:
         p = model.Projection[8]
         cost_untruncated = p.adm_rate(1) * p.sev_mean("ge_in") * p.trend_ge(1)
@@ -1555,7 +1564,8 @@ def test_pitfall_the_injection_carve_out_is_counted_once(kr_medical_anchor):
         a.act_rate_inject(1), rel=1e-14)
 
 
-def test_pitfall_read_the_utilisation_table_at_the_attained_age(indemnity_medical):
+def test_pitfall_read_the_utilisation_table_at_the_attained_age(indemnity_medical,
+                                                                 tmp_path):
     """Pitfall: freezing the utilisation band at the issue age.
 
     ``util_band(6) = 45`` and ``adm_rate(6) / adm_rate(5) = 1.2499293``.  Freezing the band
@@ -1574,7 +1584,7 @@ def test_pitfall_read_the_utilisation_table_at_the_attained_age(indemnity_medica
     for column in ("adm_rate", "los_days", "visit_rate_ge", "visit_rate_np",
                    "act_rate_physio", "act_rate_inject", "act_rate_mri"):
         frozen.loc[mask, column] = row40[column]
-    with _swapped("frozen", "utilisation_table_file", frozen,
+    with _swapped(tmp_path, "frozen", "utilisation_table_file", frozen,
                   "utilisation_table_frozen.csv", index=False) as model:
         p = model.Projection[1]
         assert p.claims_ann_pp(6) == pytest.approx(150937.0485, abs=WON)
@@ -1975,7 +1985,7 @@ def test_the_std_input_tables_mark_their_own_provenance():
 
 
 def test_the_shipped_mortality_runs_the_wrong_way_and_the_table_says_so(
-        indemnity_medical, kr_medical_anchor):
+        indemnity_medical, kr_medical_anchor, tmp_path):
     """Death **releases** this liability, so overstating mortality is anti-conservative.
 
     The reverse of every protection product in this library, and it is worth an assertion
@@ -1990,7 +2000,7 @@ def test_the_shipped_mortality_runs_the_wrong_way_and_the_table_says_so(
     assert "cv_pp" not in names and "av_pp" not in names
     doubled = indemnity_medical.Data.mort_table().copy()
     doubled["mort_rate"] = doubled["mort_rate"] * 5.0
-    with _swapped("mort", "mort_table_file", doubled,
+    with _swapped(tmp_path, "mort", "mort_table_file", doubled,
                   "mort_table_x5.csv") as model:
         p = model.Projection[1]
         assert p.mort_rate(0) == pytest.approx(5.0 * MORT_Q[40], rel=1e-12)
@@ -2031,6 +2041,66 @@ def test_the_model_point_table_exercises_the_product(indemnity_medical):
         assert p.proj_len() == 120
         df = p.result_cf()
         assert len(df) == 120 and not df.isna().any().any()
+
+
+def test_the_policy_id_is_a_label_no_formula_reads(indemnity_medical, tmp_path):
+    """Each point carries a ``policy_id``, the table's second column, ``KR-MED-0001`` on.
+
+    The SEC harness's generator requires one of every S table and composes the id of each
+    row it derives from it (KRLIB-SEC-PLAN.md §6.4); in the S model it is a label, and no
+    formula of the model's reads it.  A copy whose table drops the column computes every
+    point's ``result_cf()``, ``result_pols()`` and ``result_prem()`` bit for bit as the
+    model ships, and its checks hold, so no formula a result reaches reads it, by any
+    spelling; and neither space's formulas name it, as a string or as an attribute, so no
+    cell a result does not reach reads it either.
+    """
+    import ast
+    import csv
+    import shutil
+
+    import numpy as np
+
+    with open(CSV_DIR / "model_point_table.csv", encoding="utf-8") as f:
+        assert f.readline().split(",")[:2] == ["point_id", "policy_id"]
+    table = indemnity_medical.Data.model_point_table()
+    assert table["policy_id"].tolist() == [f"KR-MED-{p:04d}" for p in table.index]
+    for space in ("Projection", "Data"):
+        tree = ast.parse((MODEL_DIR / space / "__init__.py").read_text(encoding="utf-8"))
+        assert not [node.lineno for node in ast.walk(tree)
+                    if isinstance(node, ast.Constant) and node.value == "policy_id"
+                    or isinstance(node, ast.Attribute) and node.attr == "policy_id"], space
+
+    shutil.copytree(MODEL_DIR, tmp_path / MODEL_DIR.name,
+                    ignore=shutil.ignore_patterns("__pycache__"))
+    for path in CSV_DIR.glob("*.csv"):
+        shutil.copy(path, tmp_path / path.name)
+    with open(tmp_path / "model_point_table.csv", newline="", encoding="utf-8") as f:
+        rows = list(csv.reader(f))
+    with open(tmp_path / "model_point_table.csv", "w", newline="",
+              encoding="utf-8") as f:
+        csv.writer(f, lineterminator="\n").writerows(row[:1] + row[2:] for row in rows)
+    model = mx.read_model(tmp_path / MODEL_DIR.name, name="Medical_KR_S_unlabelled")
+    try:
+        if model.Data.input_dir().resolve() != tmp_path.resolve():
+            pytest.fail(f"the copy reads its inputs from {model.Data.input_dir()}")
+        assert "policy_id" not in model.Data.model_point_table().columns
+        checks = [name for name, cells in model.Projection.cells.items()
+                  if name.startswith("check_") and not name.endswith("_resid")
+                  and not cells.parameters]
+        for point in table.index:
+            shipped, copy = indemnity_medical.Projection[point], model.Projection[point]
+            for report in ("result_cf", "result_pols", "result_prem"):
+                ds, dc = getattr(shipped, report)(), getattr(copy, report)()
+                assert list(dc.columns) == list(ds.columns), (point, report)
+                assert list(dc.index) == list(ds.index), (point, report)
+                for column in ds.columns:
+                    bits = [frame[column].to_numpy(dtype=float).view(np.uint64)
+                            for frame in (ds, dc)]
+                    assert (bits[0] == bits[1]).all(), (point, report, column)
+            assert checks and [name for name in checks
+                               if getattr(copy, name)() is not True] == [], point
+    finally:
+        model.close()
 
 
 def test_the_elections_do_what_the_notes_say_they_do(indemnity_medical):
@@ -2082,7 +2152,7 @@ def test_the_elections_do_what_the_notes_say_they_do(indemnity_medical):
         0.5913, abs=5e-4)
 
 
-def test_an_input_can_be_swapped_without_touching_formulas(indemnity_medical):
+def test_an_input_can_be_swapped_without_touching_formulas(indemnity_medical, tmp_path):
     """Point a filename Reference at a different file and the projection follows.
 
     This is the property the external-file layout buys, and it is what a user with company
@@ -2094,7 +2164,7 @@ def test_an_input_can_be_swapped_without_touching_formulas(indemnity_medical):
     severity = indemnity_medical.Data.severity_table().reset_index()
     doubled = severity["stream"] == "ge_out"
     severity.loc[doubled, "cost"] = severity.loc[doubled, "cost"] * 2.0
-    with _swapped("sev", "severity_table_file", severity,
+    with _swapped(tmp_path, "sev", "severity_table_file", severity,
                   "severity_table_alt.csv", index=False) as model:
         p = model.Projection[1]
         assert p.sev_mean("ge_out") == pytest.approx(2 * 36100.0, rel=1e-12)
@@ -2128,3 +2198,129 @@ def test_the_docstrings_carry_this_products_own_reference_material(indemnity_med
     for name in sorted(indemnity_medical.Projection.cells):
         doc = indemnity_medical.Projection.cells[name].doc
         assert doc and doc.strip(), f"{name} has no docstring"
+
+
+# ---------------------------------------------------------------------------
+# The count in force at issue
+
+#: ``result_pols()``'s count columns, each the point's count times the shipped point's.
+#: Every other column of it is a rate or a per-policy value, and the shipped point's.
+_COUNT_COLUMNS = ("pols_if", "pols_death", "pols_lapse", "pols_suspend",
+                  "pols_renewal_decline", "pols_maturity")
+
+
+#: The points the count test reads and the count each carries, 2.0 and 0.5 by turns: points
+#: 1 and 2, and a point for each column the count reaches that is zero on both:
+#: ``pols_suspend`` on point 9, the 개인실손 중지 point.
+_COUNTED = {1: 2.0, 2: 0.5, 9: 2.0}
+
+#: The columns of ``result_cf()`` and count columns of ``result_pols()`` zero on every
+#: shipped point, which no point can show scaled: none.
+_ZERO_ON_EVERY_POINT = ()
+
+
+def _counted_copy(tmp_path, counts):
+    """The model read from a copy of the product in ``tmp_path`` whose points count as
+    ``counts``, ``{point_id: count}``, says, every other point the shipped 1.0."""
+    import csv
+    import shutil
+
+    import modelx as mx
+
+    shutil.copytree(MODEL_DIR, tmp_path / MODEL_DIR.name,
+                    ignore=shutil.ignore_patterns("__pycache__"))
+    for path in MODEL_DIR.parent.glob("*.csv"):
+        shutil.copy(path, tmp_path / path.name)
+    with open(tmp_path / "model_point_table.csv", newline="", encoding="utf-8") as f:
+        rows = list(csv.reader(f))
+    column = rows[0].index("pols_if_init")
+    for row in rows[1:]:
+        if int(row[0]) in counts:
+            row[column] = repr(counts[int(row[0])])
+    with open(tmp_path / "model_point_table.csv", "w", newline="",
+              encoding="utf-8") as f:
+        csv.writer(f, lineterminator="\n").writerows(rows)
+    model = mx.read_model(tmp_path / MODEL_DIR.name, name="Medical_KR_S_count")
+    if model.Data.input_dir().resolve() != tmp_path.resolve():
+        model.close()
+        pytest.fail(f"the copy reads its inputs from {model.Data.input_dir()}")
+    return model
+
+
+def _assert_scaled(shipped, counted, count):
+    """``counted``, a point of a copy counting ``count``, against ``shipped``, that point as
+    it ships: every column of ``result_cf()`` and the count columns of ``result_pols()``,
+    exactly ``count`` times the shipped point's; the other columns, the shipped point's
+    exactly; and every ``check_*`` holding.  A count of 2.0 or 0.5, a power of two, scales a
+    value that scales without a rounding.
+    """
+    import numpy as np
+
+    for report in ("result_cf", "result_pols"):
+        ds, dc = getattr(shipped, report)(), getattr(counted, report)()
+        assert list(dc.columns) == list(ds.columns), report
+        assert list(dc.index) == list(ds.index), report
+        if report == "result_pols":
+            assert set(_COUNT_COLUMNS) <= set(ds.columns)
+        for column in ds.columns:
+            if report == "result_pols" and column not in _COUNT_COLUMNS:
+                factor = 1.0
+            else:
+                factor = count
+            got = dc[column].to_numpy(dtype=float)
+            want = factor * ds[column].to_numpy(dtype=float)
+            exact = (got == want) | (np.isnan(got) & np.isnan(want))
+            assert exact.all(), (report, column, list(ds.index[~exact][:5]))
+    checks = [name for name, cells in counted.cells.items()
+              if name.startswith("check_") and not name.endswith("_resid")
+              and not cells.parameters]
+    failing = [name for name in checks if getattr(counted, name)() is not True]
+    assert checks and not failing, failing
+
+
+def _assert_every_count_column_read(shipped, points):
+    """Every column of ``result_cf()`` and every count column of ``result_pols()`` is
+    nonzero on a point of ``points`` of ``shipped``, the model as it ships, but those
+    :data:`_ZERO_ON_EVERY_POINT` names, which are zero on each: so that no column the count
+    reaches goes unread, and a point dropped from :data:`_COUNTED` cannot leave one so."""
+    import numpy as np
+
+    read = {}
+    for point in points:
+        for report in ("result_cf", "result_pols"):
+            frame = getattr(shipped.Projection[point], report)()
+            for column in frame.columns:
+                if report == "result_pols" and column not in _COUNT_COLUMNS:
+                    continue
+                values = np.abs(frame[column].to_numpy(dtype=float))
+                read[column] = read.get(column, False) or bool(np.nansum(values) > 0)
+    unread = sorted(column for column, nonzero in read.items() if not nonzero)
+    assert unread == sorted(_ZERO_ON_EVERY_POINT), unread
+
+
+def test_the_count_in_force_at_issue_is_the_model_point_column(indemnity_medical, tmp_path):
+    """``pols_if_init()`` reads the model point table's ``pols_if_init`` column, the
+    policies the projection starts from, and every count and cash flow follows it.
+
+    The column is the float 1.0 on every shipped point, so a count written as a literal
+    would give the same numbers there.  A copy counting 2.0 and 0.5 by turns on the points
+    of :data:`_COUNTED` tells them apart, point by point (:func:`_assert_scaled`), and every
+    column the count reaches is nonzero on one of them
+    (:func:`_assert_every_count_column_read`).  The SEC model's harness renames the column
+    ``policy_count`` (KRLIB-SEC-PLAN.md §9 item 14).
+    """
+    table = indemnity_medical.Data.model_point_table()
+    assert str(table["pols_if_init"].dtype) == "float64"
+    assert table["pols_if_init"].tolist() == [1.0] * len(table)
+    shipped_counts = [indemnity_medical.Projection[p].pols_if_init() for p in table.index]
+    assert all(type(x) is float and x == 1.0 for x in shipped_counts)
+
+    model = _counted_copy(tmp_path, _COUNTED)
+    try:
+        for point, count in _COUNTED.items():
+            p = model.Projection[point]
+            assert p.pols_if_init() == count and p.pols_if(0) == count
+            _assert_scaled(indemnity_medical.Projection[point], p, count)
+        _assert_every_count_column_read(indemnity_medical, _COUNTED)
+    finally:
+        model.close()

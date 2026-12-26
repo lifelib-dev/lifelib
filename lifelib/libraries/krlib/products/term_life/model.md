@@ -330,7 +330,7 @@ then fails on first evaluation.
 
 | File | Reference | Reader | Contents |
 |---|---|---|---|
-| `model_point_table.csv` | `model_point_file` | `Data.model_point_table()` | ten model points, indexed by `point_id` |
+| `model_point_table.csv` | `model_point_file` | `Data.model_point_table()` | ten model points, indexed by `point_id`, each projecting the count in its `pols_if_init` column, 1.0 on all ten |
 | `mort_table.csv` | `mort_table_file` | `Data.mort_table()` | 예정 경험사망률 and 예정 재해사망률 by sex and 보험나이 19–120 |
 | `rate_class_table.csv` | `rate_class_file` | `Data.rate_class_table()` | four classes x two sexes, mortality and premium relativities |
 | `prem_rate_table.csv` | `prem_rate_file` | `Data.prem_rate_table()` | twenty published premium cells per ₩100,000,000 |
@@ -491,7 +491,7 @@ rates, `*_pp` for per-policy amounts, `claims(t, kind)` with an uppercase `kind`
 | `a_q(t)` | `acc_mort_share(t)` | accidental share of `q(t)`, a ratio of annual table rates |
 | `w(t)`, `w^m(t)` | `lapse_rate(t)`, `lapse_rate_mth(t)` | **annual** ordinary lapse rate, and the monthly decrement |
 | `d(t)`, `d_0` | `renewal_decline_rate(t)`, `renewal_decline_base` | renewal decline — **not** converted, an election on a date |
-| `l(t)`, `D(t)` | `pols_if(t)`, `pols_death(t)` | in force at time `t`, `l(0) = 1`; expected deaths |
+| `l(t)`, `D(t)` | `pols_if(t)`, `pols_death(t)` | in force at time `t`, `l(0) = pols_if_init()`; expected deaths |
 | `lap(t)`, `rho` | `pols_lapse_pool(t)`, `reinstate_rate` | reinstatable stock, 부활 rate |
 | `u(t)` | `wop_waived_frac(t)` | fraction premium-waived |
 | `A`, `a(t)`, `i_s` | `accel_amount()`, `accel_share(t)`, `accel_disc_rate` | 선지급 amount, take-up, 평균공시이율 |

@@ -190,7 +190,7 @@ construction that this model's `ltc` incidence limb is a placeholder for.
 | `mort_adj` | best-estimate multiplier on the table death rate | 1.0 |
 | `ci_adj` | best-estimate multiplier on the CI incidence rate | 1.0 |
 | `mort_ci_factor` | post-CI mortality multiple | **3.0** |
-| `pols_if_init` | policies in force at the start of the first year, `t = 0` | 1 |
+| `pols_if_init` | policies in force at the start of the first year, `t = 0`, read by `pols_if_init()` | 1.0 |
 
 **Five of these are the product**, and each is a column rather than a constant for a
 reason. `accel_rate` is the choice the whole document turns on and both observed values —
@@ -237,7 +237,7 @@ model carries two states and four counts**, and the split is the delta.
 
 | Variable | Description | Updated |
 |---|---|---|
-| `pols_if_pre(t)` | `l0(t)` — in force and **pre-CI** at the start of month `t`; `= 1` at `t = 0` | monthly recursion |
+| `pols_if_pre(t)` | `l0(t)` — in force and **pre-CI** at the start of month `t`; `l0(0) = pols_if_init()` | monthly recursion |
 | `pols_if_ci_at(t, s)` | `l1(t, s)` — in force and **post-CI**, among those paid at month-end `s` | closed form |
 | `ci_surv(t)`, `ci_cohort_entrants(s)` | the shared post-CI survivorship, and a cohort's entry count — what makes that closed form possible | monthly recursion |
 | `pols_if_ci(t)` | `l1(t)` — the post-CI cohort in total | monthly recursion |
@@ -294,8 +294,9 @@ the totals the cash flow actually needs — the count `l1(t)`, the nominal sum
 as a single cohort would, and are computed that way rather than by summing a
 (month × cohort) table in every month. The payable sum has a closed form in the two
 regimes where `c V(t + 1)` is below every cohort's nominal or at or above all of them, and
-falls back to a cohort-by-cohort sum in the window where they straddle it — a year or two
-on every shipped point. `pols_if_ci_at(t, s)` itself is written as
+falls back to a cohort-by-cohort sum in the window where they straddle it — one unbroken
+window on every shipped point, 67 to 271 months long and 133 on the anchor.
+`pols_if_ci_at(t, s)` itself is written as
 `entrants(s) × ci_surv(t) / ci_surv(|s|)`, which is the same number a step-by-step
 recursion gives and is what `tests/test_ci_insurance_kr.py` asserts it against.
 
@@ -897,8 +898,8 @@ average will not do. `resid_db_total_pp(t)` is the sum the line needs and is exa
 cases: the floor below every nominal, in which case the answer is the nominal total; the
 floor at or above all of them, in which case it is the floor times the count; and the window
 in which they straddle it, where the cohorts are summed one at a time. On every shipped
-point that window is a year or two. `resid_db_avg_pp(t)` is published for reading, not for
-computing.
+point that window is unbroken and 67 to 271 months long, 133 on the anchor, months 78 to
+210. `resid_db_avg_pp(t)` is published for reading, not for computing.
 
 **`expenses` is weighted by `l(t)`, the total in force, post-CI included.** A post-CI policy
 is still a policy: it is administered, it can surrender, it can claim. Weighting maintenance

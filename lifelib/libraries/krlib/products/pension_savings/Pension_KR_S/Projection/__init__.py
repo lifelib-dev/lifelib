@@ -882,7 +882,7 @@ def mort_rate(t):
     This is the rate the table holds; what the roll-forward applies is
     :func:`mort_rate_mth`.
     """
-    return min(1.0, mort_be_factor() * mort_rate_base(t))
+    return min(mort_be_factor() * mort_rate_base(t), 1.0)
 
 
 def mort_rate_mth(t):
@@ -1384,8 +1384,9 @@ def annuity_pp(t):
 # --- In-force and decrements -----------------------------------------------
 
 def pols_if_init():
-    """The in-force count at issue: one policy, so every amount is per policy issued."""
-    return 1.0
+    """The in-force count at issue, the model point's ``pols_if_init`` column: 1.0 on every
+    shipped point, so every amount is per policy issued."""
+    return float(model_point()["pols_if_init"])
 
 
 def pols_if(t):

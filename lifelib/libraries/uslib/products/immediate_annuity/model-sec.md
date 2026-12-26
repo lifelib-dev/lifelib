@@ -1004,7 +1004,7 @@ each point whose projection reads one through such a `max`, a missing amount or 
 
 ### Speed
 
-`python tools/bench_sec_cy.py immediate_annuity` builds the model into a temporary
+`python tools/bench_sec_cy.py uslib/immediate_annuity` builds the model into a temporary
 directory, or takes a build with `--build`, and times one block run on three engines:
 modelx, the export and the compiled model. Each engine runs the committed table repeated,
 in a process of its own, as `run_sec.py --block` runs a block, each point projected and

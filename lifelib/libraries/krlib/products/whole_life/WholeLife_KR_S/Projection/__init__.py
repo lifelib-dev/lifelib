@@ -663,12 +663,14 @@ def reinstate_rate():
 
 
 def pols_if_init():
-    """The number of policies in force at ``t = 0``, the start of the first policy month: one.
+    """The policies in force at ``t = 0``, the start of the first policy month: the model
+    point's ``pols_if_init`` column.
 
-    Every model point is a single policy, so the whole ``result_cf()`` frame is a
-    per-policy-issued statement and can be scaled by a real portfolio count directly.
+    1.0 on every shipped point: every model point is a single policy, so the whole
+    ``result_cf()`` frame is a per-policy-issued statement, and a point counting more
+    projects that many.
     """
-    return 1.0
+    return float(model_point()["pols_if_init"])
 
 
 def omega_age():
@@ -766,7 +768,7 @@ def mort_rate(t):
     """
     if age(t) >= omega_age():
         return 1.0
-    return min(1.0, mort_rate_base(t) * mort_be_factor())
+    return min(mort_rate_base(t) * mort_be_factor(), 1.0)
 
 
 def mort_rate_mth(t):
@@ -1336,7 +1338,7 @@ def lapse_rate(t):
     w = lapse_rate_base(t)
     if bonus_rate() > 0.0 and prem_term() > 0 and policy_year(t) == prem_period():
         w = w + lapse_spike()
-    return min(1.0, w)
+    return min(w, 1.0)
 
 
 def lapse_rate_mth(t):
@@ -1358,7 +1360,7 @@ def lapse_rate_mth(t):
     if (bonus_rate() > 0.0 and prem_term() > 0
             and t == prem_period_mths() - 1):
         w = w + lapse_spike()
-    return min(1.0, w)
+    return min(w, 1.0)
 
 
 def loan_int_rate():
@@ -1403,7 +1405,7 @@ def loan_draw(t):
             or t != 12 * (loan_year() - 1)):
         return 0.0
     room = loan_limit * cv_pp(t) - loan_pp(t)                        # noqa: F821
-    return max(0.0, min(1.0, loan_util()) * room)
+    return max(0.0, min(loan_util(), 1.0) * room)
 
 
 def loan_pp(d):

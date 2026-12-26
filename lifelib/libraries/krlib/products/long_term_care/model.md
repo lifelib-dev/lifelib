@@ -448,7 +448,7 @@ without its parent's CSVs produces a model that reads and then fails on first ev
 
 | File | Reference | Reader | Contents |
 |---|---|---|---|
-| `model_point_table.csv` | `model_point_file` | `Data.model_point_table()` | nine model points, indexed by `point_id` |
+| `model_point_table.csv` | `model_point_file` | `Data.model_point_table()` | nine model points, indexed by `point_id`, each projecting the count in its `pols_if_init` column, 1.0 on all nine |
 | `mort_table.csv` | `mort_table_file` | `Data.mort_table()` | healthy-life annual `q` by sex and 만나이 30–120 |
 | `prevalence_table.csv` | `prevalence_file` | `Data.prevalence_table()` | five sourced 인정률 anchors per sex and the fitted logistic |
 | `grade_share_table.csv` | `grade_share_file` | `Data.grade_share_table()` | cumulative grade shares by grade and age band |
@@ -667,7 +667,7 @@ rather than papered over.
 | `light_mort_mult` | 1.8 | between healthy and care; certified decedents' mean 인정점수 is 82.1, inside 2등급, so deaths concentrate in the severe grades [R11] | none |
 | `dem_mort_mult` | 2.5 | between the light and care multiples: a CDR 1 diagnosis is lighter than a 1·2등급 certification | none |
 | `direct_entry_share` | 0.20 | the closing assumption of the two-equation, three-unknown identity; the 13.3% / 69.8% first-application split at 1등급 and 인지지원등급 [R4 표2-5, derived](#krlib-long_term_care-r4) | nothing published. 0.05–0.50 moves lifetime benefit outgo +0.7% / −1.8% and the PV ratio 0.4653 → 0.4485: it carries the **timing**, not the level |
-| `prog_rate_cap` | 1.0 | a guard rather than an assumption: `rho` cannot exceed a certainty. It does **not** bind on any shipped model point | nothing bounds it, because no source gives a progression rate at all |
+| `prog_rate_cap` | 1.0 | a guard rather than an assumption: `rho` cannot exceed a certainty. It binds on two shipped model points, point 4 (`g5`) in every row from month 0 to its maturity row, month 480, and point 9 (`g4`) from month 492 to its maturity row, month 540 | nothing bounds it, because no source gives a progression rate at all |
 | `sub65_age` | 65 | the statutory 노인 boundary, 노인장기요양보험법 제2조제1호 [REG-R54] | statutory, not a choice |
 | `disease_share` | 0.95 | the 감액 test is on the **cause**; a 질병 certification inside the window is halved, an 상해/재해 one is not [S4] | the 질병 / 상해 split of certifications is in **no** retrieved source; `red_mths` 0 / 24 bounds the whole mechanic at ±0.02% of lifetime outgo on the anchor cell |
 | `red_fraction` | 0.50 | **[S4]**, and invariant wherever a 감액 is stated | 50% in every retrieved document [S1] [S4] |

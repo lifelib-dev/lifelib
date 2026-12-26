@@ -111,40 +111,132 @@ directory on disk. Nor is there much of a market short form to borrow — Korea 
 writes `CI`, and after that the abbreviations run out. So the pairing of model to product is
 written down here and in `tests/kr_registry.py` rather than inferred.
 
+Each product carries a second model, `<short name>_KR_SEC`, derived from its `_S` model, as
+each of [uslib](../uslib/index.md)'s, [uklib](../uklib/index.md)'s and
+[jplib](../jplib/index.md)'s products does. `E` is for running **in force**: `t` counts months
+from a valuation date shared by every model point, and a model point may be a policy issued at
+that date, one already in force at it, in any month of any 보험기간 (*boheom gigan*, policy
+term), or one written after it, as in `basiclife/BasicTerm_SE`. `C` is for compiling, as
+`basiclife/BasicTerm_SC` does, a step a model takes after it runs in force. On the `_S`
+model's points, each projected from its issue, an `_SEC` model reproduces its `_S` model cell
+by cell, at every argument the `_S` model evaluates in projecting them; and a point restated
+in force at any month continues the `_S` projection from that month, opened with the state
+the `_S` model carries into it, but for an input read on the valuation date's clock, term
+life's, cancer's and pension savings' expense inflation, indemnity medical's cost trend or
+pension savings' 공시이율 (*gongsi iyul*, declared rate), which runs from the valuation date.
+Each `model-sec.md` says what running in force changes. `Term_KR_SEC` is the first:
+it runs in force, carrying the premium of the 보험기간 under way, fixed at that term's
+start at the scale then in force, the share of its policies whose premium is waived, and
+the 부활 (*buhwal*, reinstatement) pool by vintage, as history, and it compiles.
+`Immediate_KR_SEC` is the second: it runs in payment, carrying the annuitant's survival,
+the contract's persistency, the 계약자적립액 (*gyeyakja jeongnimaek*, account value) and, on
+the 종신연금형 (*jongsin yeongeum-hyeong*, life annuity), the 연금월액 (*yeongeum wolaek*,
+monthly annuity) struck at commencement, as history, and it compiles. `Medical_KR_SEC` is the third: it
+carries the renewal ledger of the policy year in force, its two base premiums, its band mix
+and its 무사고 (*musago*, no-claim) share, and, where read, the year's office premium and
+the rated claim of a year just closed, as history, and it compiles. `WholeLife_KR_SEC` is the fourth: it
+runs in force, carrying the policies whose premium is waived, the 보험계약대출 (*boheom
+gyeyak daechul*, policy loan) balance and the 계약자적립액 as history, the basis each
+contract was priced on, and the lapses of its last twelve months, which the 부활 may bring
+back, and it compiles. `VA_KR_SEC` is the fifth: it runs in force through its 연금개시 전 보험기간
+(*yeongeum gaesi jeon boheom gigan*, deferral), carrying the value of each 특별계정 fund,
+the 이미 납입한 보험료 (*imi nabiphan boheomnyo*, premiums paid) that strike both guarantees
+and the 중도인출 (*jungdo inchul*, withdrawals) to date, and in payment the 연금 연액
+(*yeongeum yeonaek*, annual annuity) struck at the 연금개시 and the count that annuitised,
+as history, and it compiles. `Cancer_KR_SEC` is the sixth: it carries the share never diagnosed, the
+diagnosed cohorts of the last five select years by the months since their diagnosis, in a
+companion `diag_cohorts_sec.csv`, each diagnosed state's ultimate, the 유사암 (*yusaam*,
+cancer-like) benefit unused, the 계약자적립액 and, on the 갱신형, the repricing its renewals
+have given,
+as history, and it compiles. `LTC_KR_SEC` is the seventh: it carries the three compartments, healthy, light
+and in care, the rider's ledger of the 치매진단급여금 (*chimae jindan geubyeogeum*, dementia
+benefit) paid, the 간병연금 (*ganbyeong yeongeum*, care annuity) cohorts in payment by the
+months since their certification, in a companion `ann_cohorts_sec.csv`, each with its lives
+in care, the lives its year under way is paid on and its amount frozen at certification, and
+the basis each contract was priced on, as history, and it compiles. `Pension_KR_SEC` is the eighth: it runs in
+force through its deferral, carrying the annuitant's survival, the premiums paid, the
+계약자적립액, the 보험계약대출 and the 계약자배당 (*gyeyakja baedang*, dividends), and in
+payment the 연금연액 struck at its 연금개시일 (*yeongeum gaesiil*, annuity commencement date),
+the 평가액 (*pyeonggaaek*) it was bought with, the survival to the switch and the vintage the
+ratchet struck, as history; each point reads its own 공시이율 path, 최저보증이율 (*choejeo
+bojeung iyul*, guaranteed floor) ladder and issue vintage, and it compiles. `CI_KR_SEC` is the ninth: it runs
+in force before and after the claim, carrying beside its pre-CI policies the share of them
+whose premium is waived, the 보험계약대출 balance and the basis each contract was priced on, and,
+in a companion, each post-CI cohort still holding lives, with the nominal residual its
+acceleration fixed, as history, and it compiles. `Child_KR_SEC` is the tenth: it runs in force from the 계약일
+(*gyeyagil*, contract date), before the child is born among it, carrying the policies whose
+premium a waiver has stopped, on the child's trigger or the 계약자's (*gyeyakja*,
+policyholder's), a second count beside the paying one, the four 최초 1회한 (*choecho 1hoehan*,
+once only) diagnosis ledgers and the 표준해약공제액 (*pyojun haeyak gongjeaek*, statutory
+surrender-charge cap) fixed at issue, as history, and it compiles. So every product has its
+in-force model, and every one compiles.
+
+**Compiled speed.** Each `_SEC` model's `model-sec.md` records what compiling buys, timed by
+`tools/bench_sec_cy.py`: one block of the committed model points repeated, each engine in a
+process of its own, the fastest of three runs, the tool run until three of its runs had
+every engine's run start below a 1-minute load of 2. The figures below are `net_cf(t)`
+summed over each point's frame, the projection alone, in milliseconds a point, each the
+median of those three runs, and the ratios are each page's own, the median of its three
+runs' ratios. All ten were timed one after another on 2026-12-24 and 2026-12-25, on a 4-CPU
+Linux machine whose CPU reported 2.10 GHz, with no other heavy run beside them, as each
+`model-sec.md` records, so the figures compare engines within a row better than products
+across rows. The export is the model as plain Python, `modelx`'s export, before compiling;
+`modelx` is the `_SEC` model itself. Compiled, a point of children's insurance costs the
+most, over frames that average 940 months, the longest in krlib, each month carrying the
+paying count and the count a waiver has stopped paying, and the four 최초 1회한 ledgers. In
+modelx a point of critical illness costs the most, over frames that average about 660
+months, each month carrying the pre-CI count, its waived share and every post-CI cohort
+carried in or formed since. As the export, cancer, children's insurance and critical illness
+cost about the same.
+
+| Product | Model | Compiled | Export | modelx | Compiled vs export | Compiled vs modelx |
+|---|---|---|---|---|---|---|
+| whole life (종신보험) | [`WholeLife_KR_SEC`](products/whole_life/model-sec.md) | 0.712 ms | 9.43 ms | 335 ms | 13.9× | 469× |
+| term life (정기보험) | [`Term_KR_SEC`](products/term_life/model-sec.md) | 0.326 ms | 4.42 ms | 114 ms | 13.5× | 321× |
+| critical illness (CI보험) | [`CI_KR_SEC`](products/ci_insurance/model-sec.md) | 2.70 ms | 54.0 ms | 1,820 ms | 20.7× | 618× |
+| indemnity medical (실손의료보험) | [`Medical_KR_SEC`](products/indemnity_medical/model-sec.md) | 0.114 ms | 1.01 ms | 26.3 ms | 10.6× | 261× |
+| cancer (암보험) | [`Cancer_KR_SEC`](products/cancer/model-sec.md) | 2.67 ms | 56.7 ms | 1,770 ms | 21.6× | 642× |
+| long-term care (간병보험) | [`LTC_KR_SEC`](products/long_term_care/model-sec.md) | 2.21 ms | 39.5 ms | 1,510 ms | 17.9× | 683× |
+| children's insurance (어린이보험) | [`Child_KR_SEC`](products/child/model-sec.md) | 5.15 ms | 54.9 ms | 1,670 ms | 11.1× | 368× |
+| pension savings (연금저축보험) | [`Pension_KR_SEC`](products/pension_savings/model-sec.md) | 0.597 ms | 6.27 ms | 232 ms | 11.0× | 389× |
+| variable annuity (변액연금보험) | [`VA_KR_SEC`](products/variable_annuity/model-sec.md) | 0.866 ms | 10.1 ms | 395 ms | 11.6× | 457× |
+| immediate annuity (즉시연금) | [`Immediate_KR_SEC`](products/immediate_annuity/model-sec.md) | 0.133 ms | 1.60 ms | 48.3 ms | 12.3× | 369× |
+
 **보장성 — protection**
 
 | Product | Model | Grid | Representative design |
 |---|---|---|---|
-| [whole life (종신보험)](products/whole_life/index.md) | `WholeLife_KR_S` | monthly | 종신보험 (*jongsin boheom*), the savings-and-protection chassis: the 계약자적립액, the 해약환급금 as `max(0, V − SC)`, 보험계약대출 as a modelled state, and the 납입면제 with premiums **deemed paid** — which on a suppressed form is the only route to the cliff the policyholder does not have to fund. The 저해지환급형 suppression multiplies a **표준형 comparison twin priced with the lapse assumption switched off and never sold**, so there is one account in the model and the payable value is independent of the sold form's own premium. The step at 납입완료 is exactly `1/k` = 2.0 and falls thirteen years *after* the surrender charge has run off, so it cannot be explained as a surrender-charge effect |
-| [term life (정기보험)](products/term_life/index.md) | `Term_KR_S` | monthly | 정기보험 (*jeonggi boheom*), the protection chassis and the most sourced product in the library: the anchor's ₩15,080 a month is published twice independently, and the whole 갱신형 (*gaengsinhyeong*, renewable) ladder ₩9,000 → ₩21,000 → ₩56,000 → ₩201,000 is public. The premium is a function of the **renewal index** and not of the policy year, so the horizon is the 보험나이 80 ceiling rather than the term, and renewal decline is its own decrement taken after mortality and after lapse — 90.7% of everyone who leaves in a boundary year. Both contract-boundary readings ship as model points, and they differ in sign |
-| [critical illness (CI보험)](products/ci_insurance/index.md) | `CI_KR_S` | monthly | CI보험 / 중대질병보험 (*jungdae jilbyeong boheom*): 80% accelerated on the first qualifying event, with the contract **surviving** it, because 감독규정 제7-60조제8호 forbids extinguishing a contract while the risk it covers remains. So an acceleration is a **transition and not an exit**, and the post-CI cohort is carried by the policy year it accelerated in. The residual death benefit is `max(20% B, 105% V)` on two different clocks, and the account limb passes the nominal at duration 7 — a model hard-coding 20% of the sum assured understates the post-CI liability by a factor of **4.43** over the anchor's life. The 저해지 suppression here has two exits, 납입완료 and a CI claim, the second a random date correlated with the product's own decrement |
+| [whole life (종신보험)](products/whole_life/index.md) | `WholeLife_KR_S`, `WholeLife_KR_SEC` | monthly | 종신보험 (*jongsin boheom*), the savings-and-protection chassis: the 계약자적립액, the 해약환급금 as `max(0, V − SC)`, 보험계약대출 as a modelled state, and the 납입면제 with premiums **deemed paid** — which on a suppressed form is the only route to the cliff the policyholder does not have to fund. The 저해지환급형 suppression multiplies a **표준형 comparison twin priced with the lapse assumption switched off and never sold**, so there is one account in the model and the payable value is independent of the sold form's own premium. The step at 납입완료 is exactly `1/k` = 2.0 and falls thirteen years *after* the surrender charge has run off, so it cannot be explained as a surrender-charge effect |
+| [term life (정기보험)](products/term_life/index.md) | `Term_KR_S`, `Term_KR_SEC` | monthly | 정기보험 (*jeonggi boheom*), the protection chassis and the most sourced product in the library: the anchor's ₩15,080 a month is published twice independently, and the whole 갱신형 (*gaengsinhyeong*, renewable) ladder ₩9,000 → ₩21,000 → ₩56,000 → ₩201,000 is public. The premium is a function of the **renewal index** and not of the policy year, so the horizon is the 보험나이 80 ceiling rather than the term, and renewal decline is its own decrement taken after mortality and after lapse — 90.7% of everyone who leaves in a boundary year. Both contract-boundary readings ship as model points, and they differ in sign |
+| [critical illness (CI보험)](products/ci_insurance/index.md) | `CI_KR_S`, `CI_KR_SEC` | monthly | CI보험 / 중대질병보험 (*jungdae jilbyeong boheom*): 80% accelerated on the first qualifying event, with the contract **surviving** it, because 감독규정 제7-60조제8호 forbids extinguishing a contract while the risk it covers remains. So an acceleration is a **transition and not an exit**, and the post-CI cohort is carried by the month-end its acceleration was paid at. The residual death benefit is `max(20% B, 105% V)` on two different clocks, and the account limb passes the nominal at duration 7 — a model hard-coding 20% of the sum assured understates the post-CI liability by a factor of **4.43** over the anchor's life. The 저해지 suppression here has two exits, 납입완료 and a CI claim, the second a random date correlated with the product's own decrement |
 
 **제3보험 — third insurance (보험업법 제4조제1항제3호)**
 
 | Product | Model | Grid | Representative design |
 |---|---|---|---|
-| [indemnity medical (실손의료보험)](products/indemnity_medical/index.md) | `Medical_KR_S` | monthly | 4세대 실손의료보험 (*silson uiryo boheom*), the library's only **indemnity** contract: an annual limit that *caps* a claim rather than a 보험가입금액 that determines one, on a benefit definition that is the supervisor's 표준약관 and not a carrier's [REG-R25]. Five reductions must be applied in order — the public 본인부담상한제 truncation first, as an exclusion from covered loss; then the per-event co-payment and deductible, applied to the cost **distribution** and never to its mean; then the ₩2,000,000 annual inpatient cap, the 3대비급여 sub-limits and the ₩50,000,000 aggregate. The renewal premium of the 비급여 rider is a function of that policyholder's own prior-year claim, so claims feed premium inside a single policy on an annual clock, and the discount is **solved** from the wording's revenue-neutrality constraint rather than set |
-| [cancer (암보험)](products/cancer/index.md) | `Cancer_KR_S` | monthly | 암보험 (*am boheom*), the fixed-benefit (정액) 제3보험 chassis, and the one morbidity model in `krlib` whose incidence basis is **sourced**: 보험개발원's published 「기타피부암 및 갑상선암 이외의 암 발생률」 grid, stated on the insured definition excluding C44 and C73 [REG-R61]. The tier algebra differs line by line — 일반암 and 특정소액암 **partition** that rate, 고액암 is a **subset** paid in addition, and 유사암 is **additive**, with a share that reaches 1.60 at female 만나이 20 — so a model constraining four shares to sum to one prices the reduced tier out of existence exactly where it dominates. Two waiting periods, one of which is zero; six select-duration cohorts behind the care limbs, on a thirteen-month delay that only one identity catches |
-| [long-term care (간병보험)](products/long_term_care/index.md) | `LTC_KR_S` | monthly | 간병보험 (*ganbyeong boheom*): a three-state model — healthy, in care, dead — whose trigger is the **public** scheme's own 장기요양등급 under the 노인장기요양보험법 [REG-R54], so the benefit definition belongs to a statute rather than to a carrier. The one large public dataset counts people **holding** a certification, not entering one, so the modelling work is the prevalence-to-incidence conversion, done in the open with its excess-mortality term shown; and the care state is entered in two steps, direct entry and progression, because only 13.3% of current 1등급 certifications arose from a first application. The 간병연금 is survival-tested annually with the amount **and** the 감액 decision both frozen at first certification |
-| [children's insurance (어린이보험)](products/child/index.md) | `Child_KR_S` | monthly | 어린이보험 (*eorini boheom*), commonly written **in utero**, so the projection opens on a life that does not yet exist: months 0–4 carry premium on three streams, a **void** decrement that refunds every won paid, and no cover on the child at all. Its 납입면제 runs on the **계약자** as well as the child — a decrement on a life who is not the insured, 33 years older, read from a second row of the same table — and 상법 제732조's bar on insuring the death of a life under 만 15 means the death column pays the 계약자적립액 rather than a benefit [REG-R50] [REG-R17]. 1,201 months on the anchor cell, eighty of the hundred years paid-up |
+| [indemnity medical (실손의료보험)](products/indemnity_medical/index.md) | `Medical_KR_S`, `Medical_KR_SEC` | monthly | 4세대 실손의료보험 (*silson uiryo boheom*), the library's only **indemnity** contract: an annual limit that *caps* a claim rather than a 보험가입금액 that determines one, on a benefit definition that is the supervisor's 표준약관 and not a carrier's [REG-R25]. Five reductions must be applied in order — the public 본인부담상한제 truncation first, as an exclusion from covered loss; then the per-event co-payment and deductible, applied to the cost **distribution** and never to its mean; then the ₩2,000,000 annual inpatient cap, the 3대비급여 sub-limits and the ₩50,000,000 aggregate. The renewal premium of the 비급여 rider is a function of that policyholder's own prior-year claim, so claims feed premium inside a single policy on an annual clock, and the discount is **solved** from the wording's revenue-neutrality constraint rather than set |
+| [cancer (암보험)](products/cancer/index.md) | `Cancer_KR_S`, `Cancer_KR_SEC` | monthly | 암보험 (*am boheom*), the fixed-benefit (정액) 제3보험 chassis, and the one morbidity model in `krlib` whose incidence basis is **sourced**: 보험개발원's published 「기타피부암 및 갑상선암 이외의 암 발생률」 grid, stated on the insured definition excluding C44 and C73 [REG-R61]. The tier algebra differs line by line — 일반암 and 특정소액암 **partition** that rate, 고액암 is a **subset** paid in addition, and 유사암 is **additive**, with a share that reaches 1.60 at female 만나이 20 — so a model constraining four shares to sum to one prices the reduced tier out of existence exactly where it dominates. Two waiting periods, one of which is zero; six select-duration cohorts behind the care limbs, on a thirteen-month delay that only one identity catches |
+| [long-term care (간병보험)](products/long_term_care/index.md) | `LTC_KR_S`, `LTC_KR_SEC` | monthly | 간병보험 (*ganbyeong boheom*): a three-state model — healthy, in care, dead — whose trigger is the **public** scheme's own 장기요양등급 under the 노인장기요양보험법 [REG-R54], so the benefit definition belongs to a statute rather than to a carrier. The one large public dataset counts people **holding** a certification, not entering one, so the modelling work is the prevalence-to-incidence conversion, done in the open with its excess-mortality term shown; and the care state is entered in two steps, direct entry and progression, because only 13.3% of current 1등급 certifications arose from a first application. The 간병연금 is survival-tested annually with the amount **and** the 감액 decision both frozen at first certification |
+| [children's insurance (어린이보험)](products/child/index.md) | `Child_KR_S`, `Child_KR_SEC` | monthly | 어린이보험 (*eorini boheom*), commonly written **in utero**, so the projection opens on a life that does not yet exist: months 0–4 carry premium on three streams, a **void** decrement that refunds every won paid, and no cover on the child at all. Its 납입면제 runs on the **계약자** as well as the child — a decrement on a life who is not the insured, 33 years older, read from a second row of the same table — and 상법 제732조's bar on insuring the death of a life under 만 15 means the death column pays the 계약자적립액 rather than a benefit [REG-R50] [REG-R17]. 1,201 months on the anchor cell, eighty of the hundred years paid-up |
 
 **저축·연금 — savings and annuity**
 
 | Product | Model | Grid | Representative design |
 |---|---|---|---|
-| [pension savings (연금저축보험)](products/pension_savings/index.md) | `Pension_KR_S` | monthly | 연금저축보험 (*yeongeum jeochuk boheom*), the tax-qualified accumulation contract: the whole-life account with a declared 공시이율 over a stepping 최저보증이율 floor, the 100.1%-of-premiums minimum fund at the 연금개시일, and the annuitisation step. There is **no survivorship release** — the 계약자적립액 is a contractual balance, not a net-level-premium reserve, so the deferral-phase mortality strain is exactly zero and `claims_death` and `claims_lapse` pay the same number under two decrements. The payout factor is a **monthly** annuity-due, which is what reconstructs all eight published illustration figures on both interest bases from one formula; and which vintage of the annuitant table it is struck on is a switch, because a one-way ratchet clause makes the base something the evidence does not settle |
-| [variable annuity (변액연금보험)](products/variable_annuity/index.md) | `VA_KR_S` | monthly | 변액연금보험 (*byeonaek yeongeum boheom*), a 특별계정 contract [REG-R6] [REG-R15], and the only model here that has to state a **two-account identity**: `net_cf = net_cf_gen + net_cf_sep`, every internal transfer appearing twice with opposite signs and cancelling. Ten charge lines come off **five bases at three times into two accounts**, and the GMAB charge is 0.30% of *past and future* premium for at most seven years — ₩9,000 a month against ₩57.08 of the asset-based component, a factor of 158, stopping three years before the premiums do. Both guarantees are **written options** and one deterministic path values them at intrinsic only, so `run.py` prints charge collected against cost incurred and labels the gap a single-path residual rather than a profit |
-| [immediate annuity (즉시연금)](products/immediate_annuity/index.md) | `Immediate_KR_S` | monthly | 즉시연금 (*jeuksi yeongeum*), the payout phase standing alone: no premium term, no acquisition strain — the charge taken at inception exactly meets the outgo at inception, and `check_premium_split()` asserts it — and `pols_if` redefined as the probability that a **payment obligation remains**, which inside the 보증지급기간 is `max(l(t), 1{t < g})`, a max and not a sum; the additive reading gives an annuity 30.3% too low. Three shapes and only 종신연금형 reads the table at all. The 상속연금형's interest retention is a **switch, because the law could not decide either**: 금융분쟁조정위원회 held in 2017 that it could not be asserted against the policyholder and the 대법원 restored it in 2025, and two shipped model points are the same contract on the two bases |
+| [pension savings (연금저축보험)](products/pension_savings/index.md) | `Pension_KR_S`, `Pension_KR_SEC` | monthly | 연금저축보험 (*yeongeum jeochuk boheom*), the tax-qualified accumulation contract: the whole-life account with a declared 공시이율 over a stepping 최저보증이율 floor, the 100.1%-of-premiums minimum fund at the 연금개시일, and the annuitisation step. There is **no survivorship release** — the 계약자적립액 is a contractual balance, not a net-level-premium reserve, so the deferral-phase mortality strain is exactly zero and `claims_death` and `claims_lapse` pay the same number under two decrements. The payout factor is a **monthly** annuity-due, which is what reconstructs all eight published illustration figures on both interest bases from one formula; and which vintage of the annuitant table it is struck on is a switch, because a one-way ratchet clause makes the base something the evidence does not settle |
+| [variable annuity (변액연금보험)](products/variable_annuity/index.md) | `VA_KR_S`, `VA_KR_SEC` | monthly | 변액연금보험 (*byeonaek yeongeum boheom*), a 특별계정 contract [REG-R6] [REG-R15], and the only model here that has to state a **two-account identity**: `net_cf = net_cf_gen + net_cf_sep`, every internal transfer appearing twice with opposite signs and cancelling. Ten charge lines come off **five bases at three times into two accounts**, and the GMAB charge is 0.30% of *past and future* premium for at most seven years — ₩9,000 a month against ₩57.08 of the asset-based component, a factor of 158, stopping three years before the premiums do. Both guarantees are **written options** and one deterministic path values them at intrinsic only, so `run.py` prints charge collected against cost incurred and labels the gap a single-path residual rather than a profit |
+| [immediate annuity (즉시연금)](products/immediate_annuity/index.md) | `Immediate_KR_S`, `Immediate_KR_SEC` | monthly | 즉시연금 (*jeuksi yeongeum*), the payout phase standing alone: no premium term, no acquisition strain — the charge taken at inception exactly meets the outgo at inception, and `check_premium_split()` asserts it — and `pols_if` redefined as the probability that a **payment obligation remains**, which inside the 보증지급기간 is `max(l(t), 1{t < g})`, a max and not a sum; the additive reading gives an annuity 30.3% too low. Three shapes and only 종신연금형 reads the table at all. The 상속연금형's interest retention is a **switch, because the law could not decide either**: 금융분쟁조정위원회 held in 2017 that it could not be asserted against the policyholder and the 대법원 restored it in 2025, and two shipped model points are the same contract on the two bases |
 
 (krlib-one-shape)=
 
 ### One shape, enforced
 
 Every model has the same two Spaces — `Data` reads the input CSVs once per model, and
-`Projection` is parameterized by `point_id` — with inputs as **external** CSVs beside `run.py`,
-so the model folder holds formulas and nothing else. `Projection`'s docstring carries the
-mapping from the technical notes' actuarial symbols to the cells names, and `Data`'s names the
-`annuallife/TradLife_A` layout it follows.
+`Projection` is parameterized by `point_id`, or by its position, `idx`, in an `_SEC` model —
+with inputs as **external** CSVs beside `run.py`, so the model folder holds formulas and
+nothing else. `Projection`'s docstring carries the mapping from the technical notes'
+actuarial symbols to the cells names, and `Data`'s names the `annuallife/TradLife_A` layout
+it follows.
 
 That shape is asserted rather than merely described: `tests/test_model_conventions_kr.py`
 applies it to every model in the registry, and each model additionally has its own test module
@@ -174,6 +266,8 @@ the elapsed periods for an in-force point. This is lifelib's own convention
 (`basiclife/BasicTerm_S`, `savings/CashValue_SE`: `for t in range(proj_len())`). A
 contractual policy year is the 1-based label `duration(t) + 1` and is derived, never indexed
 by; where a model publishes the horizon in years as well, `proj_len()` is `12 * proj_years()`.
+An `_SEC` model counts `t` from its valuation date instead, the same month for every model
+point, and its `model-sec.md` sets out the two clocks.
 
 The registry lives in `tests/kr_registry.py` rather than in `conftest.py` for a reason worth
 knowing: `conftest` is a name pytest fixes, so six in-library suites collected in one run put
@@ -441,13 +535,15 @@ or read it and take the cash flow statement:
 >>> model.Projection[1].result_cf()
 ```
 
-`Projection` takes a `point_id`; `Projection[1]` is each model's worked-example anchor cell,
-and wherever the product admits it that cell is the **기준연령 요건** — 전기납, 월납, 남자 만
-40세 — which 감독규정 제1-2조제2호 makes the single reference cell at which Korean comparison
-disclosure is computed [REG-R9]. `result_cf()` returns a tidy `DataFrame` indexed by `t` with
-one column per cash flow line. Several models publish companion frames beside it where a cash
-flow statement alone hides the mechanic — `result_val()`, `result_pols()`, `result_charges()`,
-`result_prem()`, `result_tax()` — and each `model.md` says which and why.
+`Projection` takes a `point_id`; `Projection[1]` is each `_S` model's worked-example anchor
+cell, whose twin an `_SEC` model's `Projection`, keyed by the row's position, `idx`, holds
+at `Projection[0]`; and wherever the product admits it that cell is the **기준연령 요건** — 전기납,
+월납, 남자 만 40세 — which 감독규정 제1-2조제2호 makes the single reference cell at which Korean
+comparison disclosure is computed [REG-R9]. `result_cf()` returns a tidy `DataFrame` indexed
+by `t` with one column per cash flow line. Several models publish companion frames beside it
+where a cash flow statement alone hides the mechanic — `result_val()`, `result_pols()`,
+`result_charges()`, `result_prem()`, `result_tax()` — and each `model.md` says which and
+why.
 
 Everything the `run.py` scripts print is **pure ASCII**, so the output survives a Windows
 console under any code page: Korean is romanized in Revised Romanization and amounts are
@@ -475,18 +571,24 @@ python -m pytest tests -q
   - The liability cash flow model on paper: state variables, recursions, processing order, worked example.
 * - `products/<product>/model.md`
   - How the model implements those notes — what was standardized, what diverges, what the tests cover.
+* - `products/<product>/model-sec.md`
+  - Where the product has an `_SEC` model: how it extends the `_S` one — the in-force interface, the two clocks, the departures — and, once it compiles, the compiled model.
 * - `products/<product>/sources.md`
   - Every source the product's documents cite, with URLs, access dates and retrieval status.
 * - `products/<product>/<Model>/`
   - The modelx model itself. Formulas only — no embedded data.
 * - `products/<product>/*.csv`
-  - The model's inputs, external to the model folder so they can be edited or swapped in place. Every assumption file carries a `provenance` column whose every cell names an authority.
+  - The model's inputs, external to the model folder so they can be edited or swapped in place. Every assumption file carries a `provenance` column whose every cell names an authority. An `_SEC` model reads the same tables and its own `model_point_table_sec.csv`, with any `*_sec.csv` companion, such as term life's pool of lapses open to 부활, each generated from the `_S` model and its inputs and checked against them by the tests. A table of model points and their state carries no `provenance` column; a companion that restates an assumption table of the `_S` model, such as pension savings' 공시이율 paths re-based to each point's month and its 최저보증이율 ladder, carries that table's `provenance` on every row.
 * - `products/<product>/run.py`
-  - Reads the model and prints its cash flow statement. Pure ASCII output.
+  - Reads the model and prints its cash flow statement. Pure ASCII output. `run_sec.py` does the same for an `_SEC` model, for one model point or the whole block, and `--cython` runs the compiled model.
+* - `products/<product>/sample_sec.py`, `spec_sec.py`
+  - mx2cy's two inputs for compiling an `_SEC` model: the sample run that types each cell, and the size of each cell's cache.
+* - `build_sec_cy.py`
+  - The build tool for the `_SEC` models, at the library's root, so that it goes wherever the library goes, into lifelib and into a `lifelib.create()` copy: it exports a model, compiles it with modelx-cython from its `sample_sec.py` and `spec_sec.py`, and checks the build. `python build_sec_cy.py <product>`, from the library's folder, builds it in place, and `run_sec.py --cython` builds with it where no build is current.
 * - `references/`
   - The cross-product regulatory and actuarial bibliography, cited as `[REG-R#]`.
 * - `tests/`
-  - One module per model for its worked example and invariants, plus `test_model_conventions_kr.py` for the house style, and `kr_registry.py` carrying the model registry and the input-file map.
+  - One module per model for its worked example and invariants, plus `test_model_conventions_kr.py` for the house style, `kr_registry.py` carrying the model registry and the input-file map, and `kr_sec_support.py`, the comparisons and the generator the `_SEC` tests share.
 * - `_research/`
   - The raw research notes every citation traces back to. Provenance, not documentation — kept in the source repository, neither rendered nor packaged with lifelib.
 ```

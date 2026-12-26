@@ -624,12 +624,13 @@ def age(t):
 
 
 def pols_if_init():
-    """The in-force count at the start of the projection: one policy.
+    """The in-force count at the start of the projection, the model point's
+    ``pols_if_init`` column.
 
-    Every cash flow in ``result_cf()`` is per policy issued, so the frame is a unit
-    projection and scales linearly.
+    1.0 on every shipped point: every cash flow in ``result_cf()`` is per policy issued,
+    so the frame is a unit projection and scales linearly with the count.
     """
-    return 1.0
+    return float(model_point()["pols_if_init"])
 
 
 # --- Decrements -------------------------------------------------------------

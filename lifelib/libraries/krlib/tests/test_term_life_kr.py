@@ -281,6 +281,29 @@ def _reread(suffix):
     return mx.read_model(MODEL_DIR, name="Term_KR_S_" + suffix)
 
 
+def _product_copy(tmp_path, suffix):
+    """The model read from a copy of the product in ``tmp_path``, the model folder and
+    every CSV beside it, for a test that writes a table.
+
+    Written into the product folder, even for the length of one test, a table is a CSV
+    beside ``Term_KR_SEC`` too, which reads the folder's tables (KRLIB-SEC-PLAN.md KR1): a
+    run of that model's tests on the same checkout meanwhile would see it, and a run killed
+    inside the test would leave it behind, failing the conventions' check that every CSV
+    there is read.  The copy is held to read its own inputs, and closed if it does not.
+    """
+    import shutil
+
+    shutil.copytree(MODEL_DIR, tmp_path / MODEL_DIR.name,
+                    ignore=shutil.ignore_patterns("__pycache__"))
+    for csv in CSV_DIR.glob("*.csv"):
+        shutil.copy(csv, tmp_path / csv.name)
+    model = mx.read_model(tmp_path / MODEL_DIR.name, name="Term_KR_S_" + suffix)
+    if model.Data.input_dir().resolve() != tmp_path.resolve():
+        model.close()
+        pytest.fail(f"the copy reads its inputs from {model.Data.input_dir()}")
+    return model
+
+
 def _totals(projection):
     """(premiums, all benefit outgo, net_cf) summed over a projection's result_cf()."""
     df = projection.result_cf()
@@ -1177,7 +1200,7 @@ def test_pitfall_renewal_decline_is_not_lapse_and_the_order_is_not_cosmetic(term
 # Pitfall: truncation shortens the cycle, not the horizon
 
 
-def test_pitfall_truncation_shortens_the_cycle_not_the_horizon():
+def test_pitfall_truncation_shortens_the_cycle_not_the_horizon(tmp_path):
     """A 갱신형 issued at 45 on ten-year cycles has a **five**-year final cycle to 80.
 
     「갱신일부터 최종 갱신계약의 보험기간 종료일까지가 10년미만일 경우에는 … 갱신계약의
@@ -1185,7 +1208,8 @@ def test_pitfall_truncation_shortens_the_cycle_not_the_horizon():
     refuses, and the truncated cycle is priced over its own shorter length.  Shortening the
     *horizon* instead invents or destroys cover.  No shipped point reaches a truncated
     cycle, so the point is supplied through the filename Reference — which is the same
-    swappable-input property the library advertises.
+    swappable-input property the library advertises — in a table written beside a copy of
+    the product (:func:`_product_copy`).
     """
     src = pd.read_csv(CSV_DIR / "model_point_table.csv", index_col="point_id")
     row = src.loc[3].copy()
@@ -1194,11 +1218,10 @@ def test_pitfall_truncation_shortens_the_cycle_not_the_horizon():
     alt = pd.DataFrame([row])
     alt.index = pd.Index([99], name="point_id")
 
-    model = _reread("trunc")
+    model = _product_copy(tmp_path, "trunc")
     alt_name = "model_point_table_trunc.csv"
-    alt_path = model.Data.input_dir() / alt_name
     try:
-        alt.to_csv(alt_path)
+        alt.to_csv(model.Data.input_dir() / alt_name)
         model.Data.model_point_file = alt_name
         model.Data.clear_all()
         model.Projection.clear_all()
@@ -1223,7 +1246,6 @@ def test_pitfall_truncation_shortens_the_cycle_not_the_horizon():
         assert p.check_pols_roll_fwd() is True
         assert p.check_decline_timing() is True and p.check_prem_level() is True
     finally:
-        alt_path.unlink(missing_ok=True)
         model.close()
 
 
@@ -2111,13 +2133,14 @@ def test_the_docstrings_carry_this_product_s_own_reference_material(term_life):
         assert cells in data, cells
 
 
-def test_an_input_can_be_swapped_without_touching_formulas():
+def test_an_input_can_be_swapped_without_touching_formulas(tmp_path):
     """Point a filename Reference at a different file and the projection follows.
 
     This is the property the external-file layout buys, and it is what a user with a company
     mortality basis does: a same-schema CSV drops in with no formula change.  It is also the
     mechanism the truncation test above uses to supply a model point the shipped table does
-    not carry.
+    not carry.  The doubled table is written beside a copy of the product
+    (:func:`_product_copy`), never beside the shipped model.
 
     Doubling the table doubles the **annual** rate, and the monthly claim it produces is
     therefore *not* twice the original: ``1 - (1 - 2q)^(1/12)`` is slightly **larger** than
@@ -2130,26 +2153,22 @@ def test_an_input_can_be_swapped_without_touching_formulas():
     """
     doubled = pd.read_csv(CSV_DIR / "mort_table.csv", index_col=["sex", "age"])
     doubled["mort_rate"] = doubled["mort_rate"] * 2
-    model = _reread("swap")
+    model = _product_copy(tmp_path, "swap")
     alt_name = "mort_table_doubled.csv"
     try:
-        alt_path = model.Data.input_dir() / alt_name
-        doubled.to_csv(alt_path)
-        try:
-            p = model.Projection[1]
-            base_annual, base_claim = p.mort_rate(0), p.claims(0, "DEATH")
-            model.Data.mort_table_file = alt_name
-            model.Data.clear_all()
-            model.Projection.clear_all()
-            q = model.Projection[1]
-            assert q.mort_rate(0) == pytest.approx(2 * base_annual, rel=1e-12)
-            assert q.mort_rate_mth(0) == pytest.approx(
-                1.0 - (1.0 - 2 * base_annual) ** (1.0 / 12.0), rel=1e-12)
-            claim = q.claims(0, "DEATH")
-            assert claim == pytest.approx(2 * base_claim, rel=1e-3)
-            assert claim > 2 * base_claim
-        finally:
-            alt_path.unlink(missing_ok=True)
+        doubled.to_csv(model.Data.input_dir() / alt_name)
+        p = model.Projection[1]
+        base_annual, base_claim = p.mort_rate(0), p.claims(0, "DEATH")
+        model.Data.mort_table_file = alt_name
+        model.Data.clear_all()
+        model.Projection.clear_all()
+        q = model.Projection[1]
+        assert q.mort_rate(0) == pytest.approx(2 * base_annual, rel=1e-12)
+        assert q.mort_rate_mth(0) == pytest.approx(
+            1.0 - (1.0 - 2 * base_annual) ** (1.0 / 12.0), rel=1e-12)
+        claim = q.claims(0, "DEATH")
+        assert claim == pytest.approx(2 * base_claim, rel=1e-3)
+        assert claim > 2 * base_claim
     finally:
         model.close()
 
@@ -2175,3 +2194,132 @@ def test_the_model_point_table_exercises_the_product(term_life):
     assert table["sum_assured"].max() == 500000000
     assert set(table["term_y"] > 0) == {True, False}       # 년만기 and 세만기
     assert set(table["pay_term_y"] > 0) == {True, False}   # 전기납 and shortened pay
+
+
+# ---------------------------------------------------------------------------
+# The count in force at issue
+
+#: ``result_pols()``'s count columns, each the point's count times the shipped point's.
+#: Every other column of it is a rate or a per-policy value, and the shipped point's.
+_COUNT_COLUMNS = ("pols_if", "pols_death", "pols_lapse", "pols_decline", "pols_maturity",
+                  "pols_reinstate", "pols_lapse_pool", "pols_payer", "pols_waived")
+
+
+#: The points the count test reads and the count each carries, 2.0 and 0.5 by turns: points
+#: 1 and 2, and a point for each column the count reaches that is zero on both:
+#: ``pols_decline`` and ``pols_waived`` on point 3, the 갱신형 point with the waiver;
+#: ``claims_maturity`` on point 6, the 만기환급형; ``claims_accel`` on point 7;
+#: ``pols_reinstate`` on point 8, the 부활 point; and ``claims_acc_death`` on point 10.
+_COUNTED = {1: 2.0, 2: 0.5, 3: 2.0, 6: 0.5, 7: 2.0, 8: 0.5, 10: 2.0}
+
+#: The columns of ``result_cf()`` and count columns of ``result_pols()`` zero on every
+#: shipped point, which no point can show scaled: ``claims_lapse``, a 해약환급금 미지급형 contract
+#: paying nothing on a lapse.
+_ZERO_ON_EVERY_POINT = ("claims_lapse",)
+
+
+def _counted_copy(tmp_path, counts):
+    """The model read from a copy of the product in ``tmp_path`` whose points count as
+    ``counts``, ``{point_id: count}``, says, every other point the shipped 1.0."""
+    import csv
+    import shutil
+
+    import modelx as mx
+
+    shutil.copytree(MODEL_DIR, tmp_path / MODEL_DIR.name,
+                    ignore=shutil.ignore_patterns("__pycache__"))
+    for path in MODEL_DIR.parent.glob("*.csv"):
+        shutil.copy(path, tmp_path / path.name)
+    with open(tmp_path / "model_point_table.csv", newline="", encoding="utf-8") as f:
+        rows = list(csv.reader(f))
+    column = rows[0].index("pols_if_init")
+    for row in rows[1:]:
+        if int(row[0]) in counts:
+            row[column] = repr(counts[int(row[0])])
+    with open(tmp_path / "model_point_table.csv", "w", newline="",
+              encoding="utf-8") as f:
+        csv.writer(f, lineterminator="\n").writerows(rows)
+    model = mx.read_model(tmp_path / MODEL_DIR.name, name="Term_KR_S_count")
+    if model.Data.input_dir().resolve() != tmp_path.resolve():
+        model.close()
+        pytest.fail(f"the copy reads its inputs from {model.Data.input_dir()}")
+    return model
+
+
+def _assert_scaled(shipped, counted, count):
+    """``counted``, a point of a copy counting ``count``, against ``shipped``, that point as
+    it ships: every column of ``result_cf()`` and the count columns of ``result_pols()``,
+    exactly ``count`` times the shipped point's; the other columns, the shipped point's
+    exactly; and every ``check_*`` holding.  A count of 2.0 or 0.5, a power of two, scales a
+    value that scales without a rounding.
+    """
+    import numpy as np
+
+    for report in ("result_cf", "result_pols"):
+        ds, dc = getattr(shipped, report)(), getattr(counted, report)()
+        assert list(dc.columns) == list(ds.columns), report
+        assert list(dc.index) == list(ds.index), report
+        if report == "result_pols":
+            assert set(_COUNT_COLUMNS) <= set(ds.columns)
+        for column in ds.columns:
+            if report == "result_pols" and column not in _COUNT_COLUMNS:
+                factor = 1.0
+            else:
+                factor = count
+            got = dc[column].to_numpy(dtype=float)
+            want = factor * ds[column].to_numpy(dtype=float)
+            exact = (got == want) | (np.isnan(got) & np.isnan(want))
+            assert exact.all(), (report, column, list(ds.index[~exact][:5]))
+    checks = [name for name, cells in counted.cells.items()
+              if name.startswith("check_") and not name.endswith("_resid")
+              and not cells.parameters]
+    failing = [name for name in checks if getattr(counted, name)() is not True]
+    assert checks and not failing, failing
+
+
+def _assert_every_count_column_read(shipped, points):
+    """Every column of ``result_cf()`` and every count column of ``result_pols()`` is
+    nonzero on a point of ``points`` of ``shipped``, the model as it ships, but those
+    :data:`_ZERO_ON_EVERY_POINT` names, which are zero on each: so that no column the count
+    reaches goes unread, and a point dropped from :data:`_COUNTED` cannot leave one so."""
+    import numpy as np
+
+    read = {}
+    for point in points:
+        for report in ("result_cf", "result_pols"):
+            frame = getattr(shipped.Projection[point], report)()
+            for column in frame.columns:
+                if report == "result_pols" and column not in _COUNT_COLUMNS:
+                    continue
+                values = np.abs(frame[column].to_numpy(dtype=float))
+                read[column] = read.get(column, False) or bool(np.nansum(values) > 0)
+    unread = sorted(column for column, nonzero in read.items() if not nonzero)
+    assert unread == sorted(_ZERO_ON_EVERY_POINT), unread
+
+
+def test_the_count_in_force_at_issue_is_the_model_point_column(term_life, tmp_path):
+    """``pols_if_init()`` reads the model point table's ``pols_if_init`` column, the
+    policies the projection starts from, and every count and cash flow follows it.
+
+    The column is the float 1.0 on every shipped point, so a count written as a literal
+    would give the same numbers there.  A copy counting 2.0 and 0.5 by turns on the points
+    of :data:`_COUNTED` tells them apart, point by point (:func:`_assert_scaled`), and every
+    column the count reaches is nonzero on one of them
+    (:func:`_assert_every_count_column_read`).  The SEC model's harness renames the column
+    ``policy_count`` (KRLIB-SEC-PLAN.md §9 item 14).
+    """
+    table = term_life.Data.model_point_table()
+    assert str(table["pols_if_init"].dtype) == "float64"
+    assert table["pols_if_init"].tolist() == [1.0] * len(table)
+    shipped_counts = [term_life.Projection[p].pols_if_init() for p in table.index]
+    assert all(type(x) is float and x == 1.0 for x in shipped_counts)
+
+    model = _counted_copy(tmp_path, _COUNTED)
+    try:
+        for point, count in _COUNTED.items():
+            p = model.Projection[point]
+            assert p.pols_if_init() == count and p.pols_if(0) == count
+            _assert_scaled(term_life.Projection[point], p, count)
+        _assert_every_count_column_read(term_life, _COUNTED)
+    finally:
+        model.close()

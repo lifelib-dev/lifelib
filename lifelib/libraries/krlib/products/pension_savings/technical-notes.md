@@ -214,6 +214,7 @@ treatment of the 연금수령한도 평가액; and the decision not to round the
 | `div_rate` | float, declared 계약자배당 rate on the fund | 0.000 |
 | `lapse_basis` | enum {pension, savings} | pension |
 | `rate_scenario` | enum {base, floor, hybrid} | base |
+| `pols_if_init` | float — policies in force at issue, read by `pols_if_init()`; 1.0 on every shipped point | 1.0 |
 
 Six of these are switches on modules that are off in the base run, which is deliberate: the
 composite is one contract and the variations are model point values, not code branches.
@@ -237,7 +238,7 @@ Both facts are what make the calibration below checkable.
 
 | Variable | Description | Updated |
 |---|---|---|
-| `pols_if(t)` | Contracts with an obligation open at the start of month `t`; `pols_if(0) = 1` | monthly recursion |
+| `pols_if(t)` | Contracts with an obligation open at the start of month `t`; `pols_if(0) = pols_if_init()` | monthly recursion |
 | `lives_if(t)` | Probability the annuitant is alive at the start of month `t`; `lives_if(0) = 1` | monthly recursion |
 | `av_pp(t)` | 계약자적립액 per policy at the start of month `t`, before that month's premium | monthly recursion |
 | `cv_pp(t)` | 해약환급금 per policy at time `t` | derived from `av_pp` |
@@ -803,7 +804,7 @@ period by mortality, or recomputed `B` after the 연금개시일, fails it.
 
 ### In-force recursion
 
-    l(0)   = 1
+    l(0)   = pols_if_init
     l(t+1) = ( l(t) - D(t) ) * ( 1 - w_m(t) )       for t < n   (death before lapse)
     L(t+1) = L(t) * ( 1 - q_m(t) )                            throughout
     D(t)   = l(t) * q_m(t)        for t < n;  the payout-phase rules above from t = n

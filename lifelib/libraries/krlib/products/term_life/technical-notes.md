@@ -188,6 +188,7 @@ savings chassis.
 | 보험료 납입면제 | `waiver()` | bool | false |
 | 선지급서비스특약 | `accel()` | bool | false |
 | 부활 | `reinstatement()` | bool | false |
+| Policies in force at issue (`l(0)`) | `pols_if_init()` | float, the column `pols_if_init`; 1.0 on every shipped point | 1.0 |
 
 Derived, and printed for the anchor cell: `horizon_ceiling() = 20`, `proj_years() = 20`,
 `proj_len() = 240` months, `premium_mth_pp(0) = 15,080`, `prem_pp(0) = 180,960`.
@@ -217,7 +218,7 @@ discovered.
 
 | Variable | Description | Updated |
 |---|---|---|
-| `l(t)` | In-force probability at **time** `t`, the start of month `t`; `l(0) = 1` | monthly recursion |
+| `l(t)` | In-force probability at **time** `t`, the start of month `t`; `l(0) = pols_if_init()` | monthly recursion |
 | `k(t)` | Renewal index: 1 in the original cycle, 2 after the first 갱신, … | boundary months |
 | `P_m(t)` | Monthly office premium in force in month `t`; level within a cycle, and the month's income | boundary months |
 | `P_a(t)` | `12 × P_m(t)`, the annualized premium: the commission base and the reporting figure | boundary months |
@@ -594,7 +595,7 @@ which is the rate the 약관 itself names for this discount [S2 제4조제6항],
 | `w(t)` | Ordinary **annual** lapse rate | `lapse_rate` |
 | `w^m(t)` | Monthly lapse decrement, `1 − (1 − w(t))^(1/12)` **[std]** | `lapse_rate_mth` |
 | `d(t)` | Renewal-decline rate, **not** converted; 0 unless `t` is a boundary month, `(t + 1) mod 12n = 0` | `renewal_decline_rate` |
-| `l(t)` | In-force at time `t`, the start of month `t`; `l(0) = 1` | `pols_if`, `pols_if_init` |
+| `l(t)` | In-force at time `t`, the start of month `t`; `l(0) = pols_if_init()` | `pols_if`, `pols_if_init` |
 | `D(t)` | Expected death claims, `l(t) q^m(t)` | `pols_death` |
 | `u(t)` | Waived fraction of the in-force | `wop_waived_frac` |
 | `lap(t)`, `rho` | 부활 pool and reinstatement rate | `pols_lapse_pool`, `reinstate_rate` |
@@ -689,7 +690,8 @@ is ₩15,000 against the anchor's ₩15,080 [S4] — which is what makes carryin
 For `t = 0..N−1`, **in this order**, and the order is load-bearing:
 
 1. **Start of the month, time `t`.** `l(t)` is the opening exposure and the weight on
-   **every** cash flow of that `result_cf()` row. `l(0) = pols_if_init() = 1`.
+   **every** cash flow of that `result_cf()` row. `l(0) = pols_if_init()`, 1.0 on every
+   shipped point.
 2. **Premium and start-of-month expense.** Premium income `P_m(k(t)) × pols_payer(t)` —
    one month's office premium, which is what the contract collects — where
    `pols_payer(t) = l(t) · 1{t < 12 n_p} − pols_waived(t)`; maintenance

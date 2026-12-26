@@ -2166,3 +2166,185 @@ def test_the_docstrings_carry_this_products_own_reference_material(immediate_ann
                   "crediting_table"):
         assert cells in data, cells
     assert "no lapse table" in data
+
+
+# ---------------------------------------------------------------------------
+# The count in force at issue
+
+#: ``result_pols()``'s count columns, each the point's count times the shipped point's,
+#: but where the count enters squared (:data:`_SQUARED`).  Every other column of it is a
+#: rate or a per-policy value, and the shipped point's.
+_COUNT_COLUMNS = ("pols_if", "lives_if", "surr_if", "pols_death", "pols_lapse",
+                  "payment_factor")
+
+#: Where S's count enters squared, by shape: S opens both its survival, ``lives_if``, and
+#: its persistency, ``surr_if``, at the count, so each product of the two is the count
+#: squared times the shipped point's (KRLIB-SEC-PLAN.md §6.10, *Decided* 7, S left as it
+#: is and SEC linear).  The deaths are such a product on every shape, and on the
+#: 상속연금형 the in-force itself, and with it the payments, the claims and the payment
+#: factor.  Every shipped point counts 1, so no golden moves.
+_SQUARED = {
+    "life": {"result_cf": set(), "result_pols": {"pols_death"}},
+    "certain": {"result_cf": {"claims_death"}, "result_pols": {"pols_death"}},
+    "inheritance": {
+        "result_cf": {"pols_if", "annuity_payments", "claims_death", "claims_lapse",
+                      "claims_maturity"},
+        "result_pols": {"pols_if", "pols_death", "pols_lapse", "payment_factor"}},
+}
+
+#: The cells that add a part at the count to a part at the count squared, and so scale by
+#: neither: the net cash flow and its sign-flipped twin wherever a squared claim meets the
+#: premium, and the 상속연금형's expenses, the acquisition at the count beside the charge
+#: on the squared payments.
+_MIXED = {
+    "life": set(),
+    "certain": {"net_cf", "liability_cf"},
+    "inheritance": {"expenses", "net_cf", "liability_cf"},
+}
+
+#: The checks the squared count breaks: on the 종신연금형 the roll-forward, whose exits
+#: past the guarantee are the deaths, at the count squared, against an in-force at the
+#: count.  They hold at the shipped count of 1.
+_FAILS_AT_A_COUNT = {"life": {"check_pols_roll_fwd"}, "certain": set(),
+                     "inheritance": set()}
+
+
+#: The points the count test reads and the count each carries, 2.0 and 0.5 by turns: points
+#: 1 and 2, the 종신연금형 anchor and its female twin, point 6, the 상속연금형, and point 9,
+#: the 확정기간연금형, on which every column the count reaches is nonzero.
+_COUNTED = {1: 2.0, 2: 0.5, 6: 0.5, 9: 2.0}
+
+#: The columns of ``result_cf()`` and count columns of ``result_pols()`` zero on every
+#: shipped point, which no point can show scaled: none.
+_ZERO_ON_EVERY_POINT = ()
+
+
+def _counted_copy(tmp_path, counts):
+    """The model read from a copy of the product in ``tmp_path`` whose points count as
+    ``counts``, ``{point_id: count}``, says, every other point the shipped 1.0."""
+    import csv
+    import shutil
+
+    import modelx as mx
+
+    shutil.copytree(MODEL_DIR, tmp_path / MODEL_DIR.name,
+                    ignore=shutil.ignore_patterns("__pycache__"))
+    for path in MODEL_DIR.parent.glob("*.csv"):
+        shutil.copy(path, tmp_path / path.name)
+    with open(tmp_path / "model_point_table.csv", newline="", encoding="utf-8") as f:
+        rows = list(csv.reader(f))
+    column = rows[0].index("pols_if_init")
+    for row in rows[1:]:
+        if int(row[0]) in counts:
+            row[column] = repr(counts[int(row[0])])
+    with open(tmp_path / "model_point_table.csv", "w", newline="",
+              encoding="utf-8") as f:
+        csv.writer(f, lineterminator="\n").writerows(rows)
+    model = mx.read_model(tmp_path / MODEL_DIR.name, name="Immediate_KR_S_count")
+    if model.Data.input_dir().resolve() != tmp_path.resolve():
+        model.close()
+        pytest.fail(f"the copy reads its inputs from {model.Data.input_dir()}")
+    return model
+
+
+def _assert_scaled(shipped, counted, count):
+    """``counted``, a point of a copy counting ``count``, against ``shipped``, that point as
+    it ships: every column of ``result_cf()`` and the count columns of ``result_pols()``,
+    exactly ``count`` times the shipped point's, or the count squared times it where
+    :data:`_SQUARED` names the column for the point's shape; the columns
+    :data:`_MIXED` names, neither; the other columns, the shipped point's exactly; and
+    every ``check_*`` holding but those :data:`_FAILS_AT_A_COUNT` names, which fail.  A
+    count of 2.0 or 0.5, a power of two, scales a value that scales without a rounding.
+    """
+    import numpy as np
+
+    shape = shipped.shape()
+    for report in ("result_cf", "result_pols"):
+        ds, dc = getattr(shipped, report)(), getattr(counted, report)()
+        assert list(dc.columns) == list(ds.columns), report
+        assert list(dc.index) == list(ds.index), report
+        if report == "result_pols":
+            assert set(_COUNT_COLUMNS) <= set(ds.columns)
+        squared = _SQUARED[shape][report]
+        mixed = _MIXED[shape] if report == "result_cf" else set()
+        assert squared | mixed <= set(ds.columns), report
+        for column in ds.columns:
+            got = dc[column].to_numpy(dtype=float)
+            base = ds[column].to_numpy(dtype=float)
+            nan = np.isnan(got) & np.isnan(base)
+            if column in mixed:
+                assert not ((got == count * base) | nan).all(), (report, column)
+                assert not ((got == count * count * base) | nan).all(), (report, column)
+                continue
+            if column in squared:
+                factor = count * count
+            elif report == "result_pols" and column not in _COUNT_COLUMNS:
+                factor = 1.0
+            else:
+                factor = count
+            exact = (got == factor * base) | nan
+            assert exact.all(), (report, column, list(ds.index[~exact][:5]))
+            if column in squared:
+                assert not ((got == count * base) | nan).all(), (report, column)
+    checks = [name for name, cells in counted.cells.items()
+              if name.startswith("check_") and not name.endswith("_resid")
+              and not cells.parameters]
+    failing = {name for name in checks if getattr(counted, name)() is not True}
+    assert checks and failing == _FAILS_AT_A_COUNT[shape], failing
+    assert all(getattr(shipped, name)() is True for name in failing)
+
+
+def _assert_every_count_column_read(shipped, points):
+    """Every column of ``result_cf()`` and every count column of ``result_pols()`` is
+    nonzero on a point of ``points`` of ``shipped``, the model as it ships, but those
+    :data:`_ZERO_ON_EVERY_POINT` names, which are zero on each: so that no column the count
+    reaches goes unread, and a point dropped from :data:`_COUNTED` cannot leave one so."""
+    import numpy as np
+
+    read = {}
+    for point in points:
+        for report in ("result_cf", "result_pols"):
+            frame = getattr(shipped.Projection[point], report)()
+            for column in frame.columns:
+                if report == "result_pols" and column not in _COUNT_COLUMNS:
+                    continue
+                values = np.abs(frame[column].to_numpy(dtype=float))
+                read[column] = read.get(column, False) or bool(np.nansum(values) > 0)
+    unread = sorted(column for column, nonzero in read.items() if not nonzero)
+    assert unread == sorted(_ZERO_ON_EVERY_POINT), unread
+
+
+def test_the_count_in_force_at_issue_is_the_model_point_column(immediate_annuity, tmp_path):
+    """``pols_if_init()`` reads the model point table's ``pols_if_init`` column, the
+    obligations the projection starts from, and every count and cash flow follows it, as
+    S's squared count lets it.
+
+    The column is the float 1.0 on every shipped point, so a count written as a literal
+    would give the same numbers there.  A copy counting 2.0 on point 1 and 0.5 on point 2,
+    the 종신연금형 anchor and its female twin, tells them apart, and so do 0.5 on point 6,
+    the 상속연금형, and 2.0 on point 9, the 확정기간연금형, the two other shapes, on which
+    the squared count reaches other cells (:func:`_assert_scaled`); and every column the
+    count reaches is nonzero on one of the four (:func:`_assert_every_count_column_read`).
+    The SEC model's harness renames the column ``policy_count`` (KRLIB-SEC-PLAN.md §9 item
+    14), and the SEC model is linear in it.
+    """
+    table = immediate_annuity.Data.model_point_table()
+    assert str(table["pols_if_init"].dtype) == "float64"
+    assert table["pols_if_init"].tolist() == [1.0] * len(table)
+    shipped_counts = [immediate_annuity.Projection[p].pols_if_init() for p in table.index]
+    assert all(type(x) is float and x == 1.0 for x in shipped_counts)
+
+    shapes = {point: immediate_annuity.Projection[point].shape() for point in _COUNTED}
+    assert shapes == {1: "life", 2: "life", 6: "inheritance", 9: "certain"}
+    model = _counted_copy(tmp_path, _COUNTED)
+    try:
+        for point, count in _COUNTED.items():
+            p = model.Projection[point]
+            # The 상속연금형's in-force is the product of the two, so it opens squared.
+            opening = count * count if shapes[point] == "inheritance" else count
+            assert p.pols_if_init() == count and p.pols_if(0) == opening
+            assert p.lives_if(0) == count and p.surr_if(0) == count
+            _assert_scaled(immediate_annuity.Projection[point], p, count)
+        _assert_every_count_column_read(immediate_annuity, _COUNTED)
+    finally:
+        model.close()

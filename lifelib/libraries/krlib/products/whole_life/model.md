@@ -517,7 +517,8 @@ which is a property of this library rather than a habit, and the conventions sui
 
 ### `model_point_table.csv` — ten points, and the anchor is sourced
 
-Twenty columns, indexed by `point_id`. Point 1 is 남자, 보험나이 40세, 보험가입금액 1억원,
+Twenty-one columns, indexed by `point_id`, the last the count each point projects,
+`pols_if_init`, 1.0 on all ten. Point 1 is 남자, 보험나이 40세, 보험가입금액 1억원,
 종신, 20년납, 저해지환급형 `k = 0.50` — the technical notes' worked-example anchor cell, and
 the cell Korean industry comparison disclosure itself uses (1억원 / 종신 / 20년납 / 월납)
 [S17]. Its annual premium of **₩2,776,140** is `0.900 ×` the 표준형 twin's ₩3,084,600 — a

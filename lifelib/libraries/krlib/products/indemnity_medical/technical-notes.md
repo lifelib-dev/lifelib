@@ -168,6 +168,7 @@ arithmetic:
 
 | Attribute | Type | Anchor cell (`point_id = 1`) | Cells |
 |---|---|---|---|
+| `policy_id` | str, a label no formula reads | `KR-MED-0001` | — |
 | `sex` | enum {M, F} | M | `sex()` |
 | `issue_age` (`x`) | int, **만나이**, 0–65 **[std]** | 40 | `issue_age()` |
 | `premium` (`P₀`) | KRW a month, office premium, first policy year only | **11,982** | `premium_mth_pp()` |
@@ -184,6 +185,7 @@ arithmetic:
 | `reld_on` | bool — 요율 상대도 in operation | 1 | `reld_on()` |
 | `noclaim_on` | bool — 무사고 할인 in operation | 1 | `noclaim_on()` |
 | `suspend_rate` | annual 개인실손 중지 decrement **[std]** | 0.00 | `suspend_rate()` |
+| `pols_if_init` | float — policies in force at issue; 1.0 on every shipped point | 1.0 | `pols_if_init()` |
 | `label` | str | `anchor 40M all covers full limit` | — |
 
 Four of these deserve a note, because each is a model point column somewhere else in the
@@ -239,7 +241,7 @@ split by provider class — 의원 32.0%, 병원 21.8%, 요양병원 2.8% agains
 
 | Variable | Description | Updated | Cells |
 |---|---|---|---|
-| `pols_if(t)` | In-force probability at the **start** of month `t`; `pols_if(0) = 1` | monthly | `pols_if(t)` |
+| `pols_if(t)` | In-force probability at the **start** of month `t`; `pols_if(0) = pols_if_init()` | monthly | `pols_if(t)` |
 | `age(t)` | Attained 만나이, `x + floor(t/12)` | annually | `age(t)` |
 | `policy_year(t)` | `floor(t/12) + 1`; the clock every contractual limit runs on | annually | `policy_year(t)` |
 | `util_band(y)` | Lower edge of the five-year utilisation band at the attained age | annually | `util_band(y)` |

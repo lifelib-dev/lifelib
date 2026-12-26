@@ -394,7 +394,7 @@ def sum_assured():
 def pols_if_init():
     """The number of policies in force at the start of the first projected year.
 
-    1 on every shipped model point: these are single-policy cells, as everywhere in this
+    1.0 on every shipped model point: these are single-policy cells, as everywhere in this
     library.  It is read from the model point rather than hard-coded so that a user can
     project a block by scaling one row.
     """
@@ -821,7 +821,7 @@ def mort_rate(t):
     """
     if age(t) >= omega_age():
         return 1.0
-    return min(1.0, mort_rate_base(t) * mort_be_factor())
+    return min(mort_rate_base(t) * mort_be_factor(), 1.0)
 
 
 def mort_rate_mth(t):
@@ -853,7 +853,7 @@ def mort_rate_ci_base(t):
     """
     if age(t) >= omega_age():
         return 1.0
-    return min(1.0, mort_rate_base(t) * mort_ci_factor())
+    return min(mort_rate_base(t) * mort_ci_factor(), 1.0)
 
 
 def mort_rate_ci_base_mth(t):
@@ -877,7 +877,7 @@ def mort_rate_ci(t):
     """
     if age(t) >= omega_age():
         return 1.0
-    return min(1.0, mort_rate(t) * mort_ci_factor())
+    return min(mort_rate(t) * mort_ci_factor(), 1.0)
 
 
 def mort_rate_ci_mth(t):
@@ -1002,7 +1002,7 @@ def ci_rate_base(t):
     total = 0.0
     for cause in ("cancer", "ami", "stroke", "other", "ltc"):
         total = total + ci_rate_at_age(y, cause)
-    return min(1.0, total)
+    return min(total, 1.0)
 
 
 def ci_rate_mth_base(t):
@@ -1041,7 +1041,7 @@ def ci_rate(t):
     the reverse, and why the CI benefit takes about half the risk premium at a 50%
     acceleration despite paying only half the sum assured [S3].
     """
-    return min(1.0, ci_rate_base(t) * ci_be_factor())
+    return min(ci_rate_base(t) * ci_be_factor(), 1.0)
 
 
 def ci_rate_mth(t):
@@ -1052,7 +1052,7 @@ def ci_rate_mth(t):
     the rest from the 계약일, which is what the 약관 says and what an annual grid cannot
     express.
     """
-    return min(1.0, ci_rate_mth_base(t) * ci_be_factor())
+    return min(ci_rate_mth_base(t) * ci_be_factor(), 1.0)
 
 
 def ci_reduced_share(t):
@@ -1091,7 +1091,7 @@ def ci_reduced_share(t):
     mth = 1.0 - (1.0 - q) ** (1.0 / 12.0)
     cancer = (mth * ci_rate_at_age(y, "cancer") / total
               * ci_wait_factor_mth(t))
-    return min(1.0, breast_share() * cancer / base)
+    return min(breast_share() * cancer / base, 1.0)
 
 
 def lapse_rate_base(t):
@@ -1149,7 +1149,7 @@ def lapse_rate(t):
     surrender on this form is assumed low.
     """
     if lapse_basis() != "log_linear":
-        return min(1.0, lapse_rate_base(t))
+        return min(lapse_rate_base(t), 1.0)
     m = prem_end()
     y = policy_year(t) - 1
     if y >= m:
@@ -1157,7 +1157,7 @@ def lapse_rate(t):
     if m <= 1:
         return lapse_ll_target                                       # noqa: F821
     lam = math.log(lapse_ll_first / lapse_ll_target) / (m - 1)       # noqa: F821
-    return min(1.0, lapse_ll_first * math.exp(-lam * y))             # noqa: F821
+    return min(lapse_ll_first * math.exp(-lam * y), 1.0)             # noqa: F821
 
 
 def lapse_rate_mth(t):
@@ -1186,7 +1186,7 @@ def lapse_rate_ci(t):
     doubled the cash available, which argues for more.  Nothing in any retrieved document
     bears on it.
     """
-    return min(1.0, lapse_ci_factor * lapse_rate_ult())              # noqa: F821
+    return min(lapse_ci_factor * lapse_rate_ult(), 1.0)              # noqa: F821
 
 
 def lapse_rate_ci_mth(t):
@@ -1683,10 +1683,10 @@ def resid_db_total_pp(t):
       and the answer is the floor times the count;
     * otherwise the cohorts straddle the floor and the sum is taken cohort by cohort.
 
-    On every shipped model point the third case covers a window of a year or two — the
-    months in which ``1.05 V`` crosses the narrow band the nominals occupy — so the cohort
-    loop runs where it is needed and nowhere else, and the result is the same number a
-    row-by-row sum would give in every month.
+    On every shipped model point the third case covers one unbroken window of 67 to 271
+    months, 133 on the anchor — the months in which ``1.05 V`` crosses the band the
+    nominals occupy — so the cohort loop runs where it is needed and nowhere else, and the
+    result is the same number a row-by-row sum would give in every month.
     """
     n = pols_if_ci(t)
     if n <= 0.0:

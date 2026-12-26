@@ -245,6 +245,7 @@ reached about 100% in the life sector at August 2024 against 18.7% two years ear
 | `lapse_form` | enum {mujihae, pyojun} | mujihae |
 | `uw_loading` | float — the 간편심사 premium multiplier | 1.0 (일반심사) |
 | `premium` (`P`) | KRW per month, office premium, **model-point input** | 5,600 **[std]** |
+| `pols_if_init` | float — policies in force at issue, read by `pols_if_init()`; 1.0 on every shipped point | 1.0 |
 
 Derived scalars on the anchor cell, all read off the model: `proj_len() = 601`,
 `prem_period_mths() = 240`, `premium_mth_pp() = 5,600.0`, `pols_if_init() = 1.0`,
@@ -613,8 +614,11 @@ the answer. Where the gate is `g6` — 1~인지지원등급 — there is no ligh
 `rho = 0` and the whole inflow is direct, by construction rather than by assumption.
 
 `prog_rate_cap = 1.0` **[std]** is a guard rather than an assumption: it caps `rho` at a
-certainty, no source bounds it because no source gives a progression rate at all, and it does
-not bind on any shipped model point.
+certainty, and no source bounds it because no source gives a progression rate at all. It
+binds on two shipped model points: point 4, on the `g5` gate, in every row from month 0 to
+its maturity row, month 480, at 만나이 55 to 95, and point 9, on `g4`, from month 492 to its
+maturity row, month 540, at 만나이 86 to 90. No count moves at a maturity row, where the
+progression's entries are 0, but `result_pols()` publishes the capped rate there.
 
 **Step 5 — below 65 there is no prevalence data at all.** The 인정률 series is published
 for the 65-and-over population only, and the statute admits an under-65 applicant only

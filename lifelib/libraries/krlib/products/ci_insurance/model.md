@@ -495,7 +495,7 @@ first evaluation.
 
 | File | Reference | Reader | Index | Contents |
 |---|---|---|---|---|
-| `model_point_table.csv` | `model_point_file` | `Data.model_point_table()` | `point_id` | nine model points; point 1 is the anchor |
+| `model_point_table.csv` | `model_point_file` | `Data.model_point_table()` | `point_id` | nine model points, each projecting the count in its `pols_if_init` column, 1.0 on all nine; point 1 is the anchor |
 | `mort_table.csv` | `mort_table_file` | `Data.mort_table()` | `sex`, `age` | the death decrement, 15 to ω = 110 |
 | `ci_incidence_table.csv` | `ci_incidence_file` | `Data.ci_incidence_table()` | `sex`, `age`, `cause` | the CI decrement by cause, 15 to 100 |
 | `lapse_table.csv` | `lapse_table_file` | `Data.lapse_table()` | `policy_year` | the 표준형 surrender curve |
