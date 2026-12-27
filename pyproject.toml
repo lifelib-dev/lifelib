@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "lifelib"
 dynamic = ["version"]
 description = "Actuarial models in Python"
-readme = "README.rst"
+readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT License"}
 authors = [
