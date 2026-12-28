@@ -303,7 +303,7 @@ def schedule(bond_id):
     maturity_date = ql.Date(d.day, d.month, d.year)
 
     tenor  = ql.Period(
-        ql.Semiannual if bond_data.loc[bond_id]['tenor'] == '6Y' else ql.Annual)
+        ql.Semiannual if bond_data.loc[bond_id]['tenor'] == '6M' else ql.Annual)
 
 
     return ql.Schedule(
