@@ -1226,9 +1226,9 @@ def test_the_test_job_runs_the_sums_bits_where_sum_adds_left_to_right():
     the workflow's, the job's or its own, since either could leave a test out; and its node
     ids under uklib's tests must be exactly the tests that reach the guard, read from the
     sources (:func:`_guarded_tests`), each once, so that a test given a guard later fails
-    here until its node id is added.  The step is jplib's too (JPLIB-SEC-PLAN.md J7), whose
-    node ids under jplib's tests jplib's suite holds to its own guarded tests, as this holds
-    uklib's.  None may carry a ``cython`` or ``docutils`` mark, which the job installs
+    here until its node id is added.  The step is jplib's and delib's too (JPLIB-SEC-PLAN.md
+    J7, DELIB-SEC-PLAN.md G7), whose node ids each library's suite holds to its own guarded
+    tests, as this holds uklib's.  None may carry a ``cython`` or ``docutils`` mark, which the job installs
     nothing for.  And each must make before it first reaches the guard as many assertions as
     :data:`HELD_BEFORE_THE_GUARD` pins for it (:func:`_held_before`), so that on 3.11 it
     holds what rests on no ``sum``, as its skip says, and does not skip having held less.

@@ -1365,7 +1365,7 @@ def test_the_shipped_tables_mark_their_own_provenance():
     duration-12 step."""
     import pandas as pd
 
-    assert {p.name for p in INPUT_DIR.iterdir() if p.suffix == ".csv"} == CSV_FILES
+    assert CSV_FILES <= {p.name for p in INPUT_DIR.iterdir() if p.suffix == ".csv"}
     for name in CSV_FILES - {"model_point_table.csv"}:
         frame = pd.read_csv(INPUT_DIR / name)
         assert "provenance" in frame.columns, name

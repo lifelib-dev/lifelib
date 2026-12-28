@@ -109,7 +109,7 @@ def input_dir():
 def model_point_table():
     """The model point table, read from *model_point_table.csv*.
 
-    Indexed by ``point_id``, one row per policy, twenty-six columns.  This is the one
+    Indexed by ``point_id``, one row per policy, twenty-seven columns.  This is the one
     input file with **no** ``provenance`` column, and the only exemption in the library: a
     model point is a *configuration* — one policy's own terms — rather than an assumption,
     so a per-row tag would repeat the same provenance once per policy while saying nothing

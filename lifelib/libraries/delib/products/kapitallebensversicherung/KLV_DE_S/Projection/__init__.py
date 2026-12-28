@@ -850,7 +850,7 @@ def mort_rate(t):
 
     It is the only place ``sex`` reaches a cash flow.
     """
-    return min(1.0, mort_rate_base(t) * mort_be_factor)              # noqa: F821
+    return min(mort_rate_base(t) * mort_be_factor, 1.0)              # noqa: F821
 
 
 def mort_rate_mth(t):

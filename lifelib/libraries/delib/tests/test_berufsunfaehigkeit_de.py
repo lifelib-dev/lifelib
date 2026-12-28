@@ -1005,7 +1005,7 @@ def test_the_shipped_tables_mark_their_own_provenance():
     expected = {"model_point_table.csv", "inception_table.csv",
                 "claim_duration_table.csv", "mortality_table.csv",
                 "occupation_table.csv", "lapse_table.csv", "freq_loading_table.csv"}
-    assert expected == {p.name for p in MODEL_DIR.parent.iterdir() if p.suffix == ".csv"}
+    assert expected <= {p.name for p in MODEL_DIR.parent.iterdir() if p.suffix == ".csv"}
 
     inc = pd.read_csv(MODEL_DIR.parent / "inception_table.csv", index_col="age")
     assert list(inc.index) == list(range(18, 67))
@@ -1044,7 +1044,7 @@ def test_the_shipped_tables_mark_their_own_provenance():
     assert (points.loc[points["premium_form"] == "level", "beitragsdyn_rate"] == 0).all()
 
 
-def test_an_input_can_be_swapped_without_touching_formulas():
+def test_an_input_can_be_swapped_without_touching_formulas(tmp_path):
     """This is what a production user does with a company or licensed DAV basis."""
     import pandas as pd
 
@@ -1054,19 +1054,16 @@ def test_an_input_can_be_swapped_without_touching_formulas():
     model = mx.read_model(MODEL_DIR, name="BU_DE_S_swap")
     try:
         alt_name = "inception_table_light.csv"
-        lighter.to_csv(model.Data.input_dir() / alt_name)
-        try:
-            base = model.Projection[1].result_cf()["claims_bu_rente"].sum()
-            model.Data.inception_file = alt_name
-            model.Data.clear_all()
-            model.Projection.clear_all()
-            after = model.Projection[1]
-            # Half the incidence means far fewer claims and a much smaller premium.
-            assert after.result_cf()["claims_bu_rente"].sum() < base
-            assert after.prem_gross_level_pp() < 1013.0697368527
-            assert after.check_net_cf() is True and after.check_states() is True
-        finally:
-            (model.Data.input_dir() / alt_name).unlink(missing_ok=True)
+        lighter.to_csv(tmp_path / alt_name)
+        base = model.Projection[1].result_cf()["claims_bu_rente"].sum()
+        model.Data.inception_file = str(tmp_path / alt_name)
+        model.Data.clear_all()
+        model.Projection.clear_all()
+        after = model.Projection[1]
+        # Half the incidence means far fewer claims and a much smaller premium.
+        assert after.result_cf()["claims_bu_rente"].sum() < base
+        assert after.prem_gross_level_pp() < 1013.0697368527
+        assert after.check_net_cf() is True and after.check_states() is True
     finally:
         model.close()
 

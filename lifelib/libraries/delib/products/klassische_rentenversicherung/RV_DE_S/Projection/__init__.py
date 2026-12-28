@@ -1183,8 +1183,8 @@ def mort_rate_guar(t):
     """
     x = age(t)
     base_year = int(data.param_table().at["mort_base_year", "value"])  # noqa: F821
-    return min(1.0, mort_rate_at_age(x)
-               * (1.0 - improve_rate(x)) ** (calendar_year(t) - base_year))
+    return min(mort_rate_at_age(x)
+               * (1.0 - improve_rate(x)) ** (calendar_year(t) - base_year), 1.0)
 
 
 def mort_rate(t):
@@ -1198,7 +1198,7 @@ def mort_rate(t):
     The **annual** rate, flat across a policy year; :func:`mort_rate_mth` is what the monthly
     recursion applies.
     """
-    return min(1.0, mort_rate_guar(t) * mort_be_factor())
+    return min(mort_rate_guar(t) * mort_be_factor(), 1.0)
 
 
 def mort_rate_mth(t):

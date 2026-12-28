@@ -611,12 +611,12 @@ def cover_end_age():
 
 
 def pols_if_init():
-    """The policy count the projection opens with: one policy.
+    """The policy count the projection opens with, the model point's ``pols_if_init``.
 
-    Every delib model is a scalar single-model-point projection, so this is 1.0 and every
-    cash flow in :func:`result_cf` is a per-policy expectation.
+    1.0 on every shipped point: every delib model is a scalar single-model-point
+    projection, so every cash flow in :func:`result_cf` is a per-policy expectation.
     """
-    return 1.0
+    return float(model_point()["pols_if_init"])
 
 
 def proj_start():
@@ -1243,7 +1243,7 @@ def beitragsverrechnung_rate():
     raw = (decl_scale * surplus_share * (m / (1.0 + m))              # noqa: F821
            * tariff_claims_pv()
            / (prem_gross_level_pp() * tariff_annuity()))
-    return min(v_max, raw)                                           # noqa: F821
+    return min(raw, v_max)                                           # noqa: F821
 
 
 # ==========================================================================
@@ -1731,9 +1731,9 @@ def expenses(t):
     """Total expense outgo in month t, **excluding** commission.
 
     Acquisition cost net of the initial commission in month ``t = 0`` and only where
-    ``duration_y = 0`` — a single amount at issue, not an annualised loading and not a
-    twelfth of one; maintenance and collection on the opening in-force; and the claim
-    expense on the month's deaths, 250 € each **[std]**.
+    ``duration_y = 0`` — a single amount at issue on the policies issued, not an annualised
+    loading and not a twelfth of one; maintenance and collection on the opening in-force;
+    and the claim expense on the month's deaths, 250 € each **[std]**.
 
     Commission is **not** in here.  It is :func:`commissions`, its own column, and
     :func:`net_cf` subtracts the two separately — the opposite convention from
@@ -1741,7 +1741,8 @@ def expenses(t):
     libraries' columns look alike and do not mean the same thing, so the identity is
     written down in :func:`check_net_cf` rather than left to a reader's assumption.
     """
-    acq = (acq_cost_pp() - comm_init_pp()) if (t == 0 and duration_y() == 0) else 0.0
+    acq = ((acq_cost_pp() - comm_init_pp()) * pols_if_init()
+           if (t == 0 and duration_y() == 0) else 0.0)
     return (acq + maint_pp(t) * pols_if(t)
             + claim_expense * pols_death(t))                        # noqa: F821
 
@@ -1759,7 +1760,8 @@ def commissions(t):
     instalments too.  On an annual-mode point that reproduces the annual model's
     commission exactly, both the rate and the collection sitting on the anniversary.
     """
-    init = comm_init_pp() if (t == 0 and duration_y() == 0) else 0.0
+    init = (comm_init_pp() * pols_if_init()
+            if (t == 0 and duration_y() == 0) else 0.0)
     renew = (comm_rate_renew * prem_inst_pp(t) * pols_if(t)          # noqa: F821
              if duration(t) >= 1 else 0.0)
     return init + renew

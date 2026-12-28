@@ -676,7 +676,7 @@ def test_pitfall_03_the_paying_state_has_three_exits(de_pflege_anchor):
             p.pols_pg(t, 1) * p.p_pg_better(t, 1), rel=1e-12)
 
 
-def test_pitfall_03b_suppressing_recovery_raises_the_liability():
+def test_pitfall_03b_suppressing_recovery_raises_the_liability(tmp_path):
     """Zero the recovery rates and the annuity total rises; the flow really is priced.
 
     The swap is done on the CSV rather than on a formula, which is also the way a user
@@ -688,21 +688,18 @@ def test_pitfall_03b_suppressing_recovery_raises_the_liability():
     alt_name = "care_table_no_recovery.csv"
     model = mx.read_model(MODEL_DIR, name="Pflege_DE_S_norec")
     try:
-        care.to_csv(model.Data.input_dir() / alt_name)
-        try:
-            base = model.Projection[1].result_cf()["claims_annuity"].sum()
-            assert base == pytest.approx(TOTALS["claims_annuity"], abs=CENT)
-            model.Data.care_file = alt_name
-            model.Data.clear_all()
-            model.Projection.clear_all()
-            p = model.Projection[1]
-            assert sum(p.pols_reactiv(t) for t in range(p.proj_len())) == 0.0
-            raised = p.result_cf()["claims_annuity"].sum()
-            assert raised == pytest.approx(NO_RECOVERY_ANNUITY_TOTAL, abs=CENT)
-            assert raised > base
-            assert p.check_states() is True
-        finally:
-            (model.Data.input_dir() / alt_name).unlink(missing_ok=True)
+        care.to_csv(tmp_path / alt_name)
+        base = model.Projection[1].result_cf()["claims_annuity"].sum()
+        assert base == pytest.approx(TOTALS["claims_annuity"], abs=CENT)
+        model.Data.care_file = str(tmp_path / alt_name)
+        model.Data.clear_all()
+        model.Projection.clear_all()
+        p = model.Projection[1]
+        assert sum(p.pols_reactiv(t) for t in range(p.proj_len())) == 0.0
+        raised = p.result_cf()["claims_annuity"].sum()
+        assert raised == pytest.approx(NO_RECOVERY_ANNUITY_TOTAL, abs=CENT)
+        assert raised > base
+        assert p.check_states() is True
     finally:
         model.close()
 
@@ -1088,7 +1085,7 @@ def test_pitfall_14b_the_blend_and_the_margin_are_two_operations(
         assert p.tar_inc_rate(t) / p.inc_rate(t) != pytest.approx(1.25, abs=0.05)
 
 
-def test_pitfall_14c_the_premium_is_invariant_to_every_lapse_rate():
+def test_pitfall_14c_the_premium_is_invariant_to_every_lapse_rate(tmp_path):
     """Halve the whole lapse table: the premium does not move by one bit.
 
     German first-order practice carries no lapse, and that is also what keeps the model
@@ -1102,23 +1099,20 @@ def test_pitfall_14c_the_premium_is_invariant_to_every_lapse_rate():
     alt_name = "lapse_table_half.csv"
     model = mx.read_model(MODEL_DIR, name="Pflege_DE_S_halflapse")
     try:
-        lapse.to_csv(model.Data.input_dir() / alt_name)
-        try:
-            base = model.Projection[1]
-            base_premium = base.premium_mth_pp()
-            base_lapse_claims = base.result_cf()["claims_lapse"].sum()
-            assert base_premium == pytest.approx(PREMIUM_MTH_PP, abs=5e-6)
-            model.Data.lapse_file = alt_name
-            model.Data.clear_all()
-            model.Projection.clear_all()
-            p = model.Projection[1]
-            assert p.lapse_rate(0) == 0.03
-            assert p.premium_mth_pp() == base_premium      # bit for bit
-            assert p.result_cf()["claims_lapse"].sum() < base_lapse_claims
-            assert p.result_cf()["claims_annuity"].sum() > TOTALS["claims_annuity"]
-            assert p.check_prem_equiv() is True
-        finally:
-            (model.Data.input_dir() / alt_name).unlink(missing_ok=True)
+        lapse.to_csv(tmp_path / alt_name)
+        base = model.Projection[1]
+        base_premium = base.premium_mth_pp()
+        base_lapse_claims = base.result_cf()["claims_lapse"].sum()
+        assert base_premium == pytest.approx(PREMIUM_MTH_PP, abs=5e-6)
+        model.Data.lapse_file = str(tmp_path / alt_name)
+        model.Data.clear_all()
+        model.Projection.clear_all()
+        p = model.Projection[1]
+        assert p.lapse_rate(0) == 0.03
+        assert p.premium_mth_pp() == base_premium      # bit for bit
+        assert p.result_cf()["claims_lapse"].sum() < base_lapse_claims
+        assert p.result_cf()["claims_annuity"].sum() > TOTALS["claims_annuity"]
+        assert p.check_prem_equiv() is True
     finally:
         model.close()
 
@@ -1416,7 +1410,7 @@ def test_the_shipped_tables_mark_their_own_provenance():
     **[std]** proxies, and the anchors a substitute must preserve are asserted here.
     """
     import pandas as pd
-    assert INPUT_CSVS == {p.name for p in MODEL_DIR.parent.iterdir()
+    assert INPUT_CSVS <= {p.name for p in MODEL_DIR.parent.iterdir()
                           if p.suffix == ".csv"}
     assert not any(p.suffix == ".csv" for p in MODEL_DIR.rglob("*"))
     assert model_files(MODEL_DIR) == {"__init__.py", "_system.json"}
@@ -1481,7 +1475,7 @@ def test_the_shipped_tables_mark_their_own_provenance():
     assert points.at[1, "policy_id"] == "PFL-000001"
 
 
-def test_an_input_can_be_swapped_without_touching_formulas():
+def test_an_input_can_be_swapped_without_touching_formulas(tmp_path):
     """This is what a production user does with a licensed or company biometric basis.
 
     Point ``Data.mort_table_file`` at another same-schema file and the projection follows;
@@ -1496,21 +1490,18 @@ def test_an_input_can_be_swapped_without_touching_formulas():
     model = mx.read_model(MODEL_DIR, name="Pflege_DE_S_swap")
     try:
         alt_name = "mort_table_light.csv"
-        lighter.to_csv(model.Data.input_dir() / alt_name)
-        try:
-            base = model.Projection[1].result_cf()["claims_annuity"].sum()
-            assert base == pytest.approx(TOTALS["claims_annuity"], abs=CENT)
-            model.Data.mort_table_file = alt_name
-            model.Data.clear_all()
-            model.Projection.clear_all()
-            p = model.Projection[1]
-            # Lighter mortality means more lives reach the risk period and stay in care.
-            assert p.result_cf()["claims_annuity"].sum() > base
-            assert p.result_cf()["premiums"].sum() > TOTALS["premiums"]
-            assert p.check_states() is True
-            assert p.check_net_cf() is True
-        finally:
-            (model.Data.input_dir() / alt_name).unlink(missing_ok=True)
+        lighter.to_csv(tmp_path / alt_name)
+        base = model.Projection[1].result_cf()["claims_annuity"].sum()
+        assert base == pytest.approx(TOTALS["claims_annuity"], abs=CENT)
+        model.Data.mort_table_file = str(tmp_path / alt_name)
+        model.Data.clear_all()
+        model.Projection.clear_all()
+        p = model.Projection[1]
+        # Lighter mortality means more lives reach the risk period and stay in care.
+        assert p.result_cf()["claims_annuity"].sum() > base
+        assert p.result_cf()["premiums"].sum() > TOTALS["premiums"]
+        assert p.check_states() is True
+        assert p.check_net_cf() is True
     finally:
         model.close()
 

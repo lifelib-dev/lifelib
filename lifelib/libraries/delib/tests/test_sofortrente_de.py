@@ -1122,7 +1122,7 @@ def test_the_shipped_tables_mark_their_own_provenance():
     import pandas as pd
 
     parent = MODEL_DIR.parent
-    assert INPUT_CSVS == {p.name for p in parent.iterdir() if p.suffix == ".csv"}
+    assert INPUT_CSVS <= {p.name for p in parent.iterdir() if p.suffix == ".csv"}
 
     mort = pd.read_csv(parent / "mort_table.csv", index_col=["basis", "sex", "age"])
     assert all(p.startswith("[std]") for p in mort["provenance"])

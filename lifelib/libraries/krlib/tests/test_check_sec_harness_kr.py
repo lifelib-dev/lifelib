@@ -562,15 +562,17 @@ def test_the_check_holds_krlib_s_own_copy_with_its_spellings(check):
 
 def test_krlib_s_one_divergence_is_its_fingerprint_tolerance(check):
     """The repository's divergences reach krlib's copy with one name alone,
-    ``FINGERPRINT_RTOL``, entered for krlib alone with its reason, and krlib's copy holds
-    the tolerance the reason gives, 1e-10, where uslib's is 1e-12 (KRLIB-SEC-PLAN.md §4,
-    *Decided at the first CI run*).  It reads the tool and krlib's own harness, parsed, not
-    imported, and no file of another library."""
+    ``FINGERPRINT_RTOL``, entered library by library with krlib's own reason, and krlib's
+    copy holds the tolerance the reason gives, 1e-10, where uslib's is 1e-12
+    (KRLIB-SEC-PLAN.md §4, *Decided at the first CI run*).  Another library may enter the
+    same name with a reason of its own, which its suite holds, as delib's does.  It reads
+    the tool and krlib's own harness, parsed, not imported, and no file of another library.
+    """
     reaching = {name: entry for name, entry in check.REPOSITORY_DIVERGENCES.items()
                 if not isinstance(entry, dict) or "krlib" in entry}
     assert list(reaching) == ["FINGERPRINT_RTOL"], reaching
     entry = reaching["FINGERPRINT_RTOL"]
-    assert isinstance(entry, dict) and list(entry) == ["krlib"], entry
+    assert isinstance(entry, dict), entry
     assert "1e-10" in entry["krlib"] and "macos-latest" in entry["krlib"], entry
     tree = ast.parse((LIB / "tests" / "kr_sec_support.py").read_text(encoding="utf-8"))
     values = [ast.literal_eval(node.value) for node in tree.body

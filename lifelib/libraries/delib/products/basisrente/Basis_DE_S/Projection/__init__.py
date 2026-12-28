@@ -960,7 +960,7 @@ def mort_rate(t):
     """
     if age(t) >= omega_age():
         return 1.0
-    return min(1.0, mort_be_factor * mort_rate_base(t))              # noqa: F821
+    return min(mort_be_factor * mort_rate_base(t), 1.0)              # noqa: F821
 
 
 def mort_rate_mth(t):

@@ -839,9 +839,9 @@ def mort_rate(t):
     if age(t) >= omega_age:                                          # noqa: F821
         return 1.0
     if is_accum(t):
-        return min(1.0, mort_rate_at_age(age(t)) * mort_be_factor)   # noqa: F821
-    return min(1.0, annuity_mort_rate(age(t), calendar_year(t))
-               * annuity_mort_be_factor)                             # noqa: F821
+        return min(mort_rate_at_age(age(t)) * mort_be_factor, 1.0)   # noqa: F821
+    return min(annuity_mort_rate(age(t), calendar_year(t))
+               * annuity_mort_be_factor, 1.0)                        # noqa: F821
 
 
 def mort_rate_mth(t):
@@ -1132,7 +1132,7 @@ def zulage_granted_pp(k):
     m = mindesteigenbeitrag_pp(k)
     if m <= 0.0:
         return 0.0
-    return zulage_entitlement_pp(k) * min(1.0, eigenbeitrag_pp(k) / m)
+    return zulage_entitlement_pp(k) * min(eigenbeitrag_pp(k) / m, 1.0)
 
 
 def zulage_pp(k):

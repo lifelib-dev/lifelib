@@ -1379,11 +1379,11 @@ def expense_infl_factor(t):
 def expenses(t):
     """Acquisition and administration expense in month ``t``, at the start of the month.
 
-    Three components: the acquisition charge at ``t = 0`` only; a per-policy administration
-    cost on every policy in force, inflated; and a percentage of the *Beitrag* just
-    collected, which is where the instalment loading the model does not charge separately
-    lives.  Claims-handling cost is **not** here — it is a per-event cost and is published
-    as its own column, :func:`claim_expenses`.
+    Three components: the acquisition charge on the policies issued, at ``t = 0`` only; a
+    per-policy administration cost on every policy in force, inflated; and a percentage of
+    the *Beitrag* just collected, which is where the instalment loading the model does not
+    charge separately lives.  Claims-handling cost is **not** here — it is a per-event cost
+    and is published as its own column, :func:`claim_expenses`.
     """
     admin_pp = float(data.expense_table().at[                        # noqa: F821
         "admin_mth_pp", "value"])
@@ -1392,7 +1392,7 @@ def expenses(t):
     total = admin_pp * expense_infl_factor(t) * pols_if(t)
     total += admin_pct * premiums(t)
     if t == 0:
-        total += acq_expense_pp()
+        total += acq_expense_pp() * pols_if_init()
     return total
 
 
@@ -1480,7 +1480,7 @@ def tar_mort_rate(t):
         "act_mort_margin", "value"])
     q_m = float(data.mort_table().at[("M", age(t)), "mort_rate"])    # noqa: F821
     q_f = float(data.mort_table().at[("F", age(t)), "mort_rate"])    # noqa: F821
-    return min(1.0 - 1e-12, margin * (mix * q_m + (1.0 - mix) * q_f))
+    return min(margin * (mix * q_m + (1.0 - mix) * q_f), 1.0 - 1e-12)
 
 
 def tar_mort_rate_care(t, g):
@@ -1502,9 +1502,9 @@ def tar_mort_rate_care(t, g):
     mult = float(data.care_table().at[g, "mort_mult"])               # noqa: F821
     q_m = float(data.mort_table().at[("M", age(t)), "mort_rate"])    # noqa: F821
     q_f = float(data.mort_table().at[("F", age(t)), "mort_rate"])    # noqa: F821
-    q = min(1.0 - 1e-12, mix * q_m + (1.0 - mix) * q_f)
+    q = min(mix * q_m + (1.0 - mix) * q_f, 1.0 - 1e-12)
     mu = -math.log(1.0 - q)                                          # noqa: F821
-    return min(1.0 - 1e-12, margin * (1.0 - math.exp(-mult * mu)))   # noqa: F821
+    return min(margin * (1.0 - math.exp(-mult * mu)), 1.0 - 1e-12)   # noqa: F821
 
 
 def tar_inc_rate(t):
@@ -1533,8 +1533,8 @@ def tar_det_rate(t, g):
     ``det_margin = 1.15`` moves lives faster into the higher-paying grades, which is
     prudence on a schedule whose top steps pay most.
     """
-    return min(1.0 - 1e-12, float(data.basis_table().at[             # noqa: F821
-        "det_margin", "value"]) * det_rate(g))
+    return min(float(data.basis_table().at[                          # noqa: F821
+        "det_margin", "value"]) * det_rate(g), 1.0 - 1e-12)
 
 
 def tar_rec_rate(t, g):

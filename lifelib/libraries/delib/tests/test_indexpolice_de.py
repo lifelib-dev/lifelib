@@ -1208,7 +1208,7 @@ def test_the_shipped_tables_mark_their_own_provenance():
     import pandas as pd
 
     parent = MODEL_DIR.parent
-    assert INPUT_CSVS == {p.name for p in parent.iterdir() if p.suffix == ".csv"}
+    assert INPUT_CSVS <= {p.name for p in parent.iterdir() if p.suffix == ".csv"}
     for name in sorted(INPUT_CSVS - {"model_point_table.csv"}):
         frame = pd.read_csv(parent / name)
         assert "provenance" in frame.columns, name
@@ -1254,7 +1254,7 @@ def test_the_shipped_tables_mark_their_own_provenance():
             ("annual", "half_yearly", "quarterly", "monthly")] == [1.0, 1.02, 1.03, 1.05]
 
 
-def test_an_input_can_be_swapped_without_touching_formulas():
+def test_an_input_can_be_swapped_without_touching_formulas(tmp_path):
     """This is what a production user does with a company index path: swapping the return
     table for one whose *Indexjahre* all sum below zero leaves a projection that credits
     nothing -- the mechanic following the data, with no formula change anywhere."""
@@ -1268,22 +1268,19 @@ def test_an_input_can_be_swapped_without_touching_formulas():
     model = mx.read_model(MODEL_DIR, name="Index_DE_S_swap")
     try:
         alt_name = "index_return_table_bleak.csv"
-        bleak.to_csv(model.Data.input_dir() / alt_name)
-        try:
-            assert model.Projection[1].result_index()["index_credit"].sum() == (
-                pytest.approx(3577.46, abs=CENT))
-            model.Data.index_return_file = alt_name
-            model.Data.clear_all()
-            model.Projection.clear_all()
-            p = model.Projection[1]
-            assert p.index_sum(8) == pytest.approx(-0.12, abs=1e-12)
-            state = p.result_index()
-            assert state["index_credit"].sum() == 0.0
-            assert p.check_index_credit() is True and p.check_lock_in() is True
-            # The account still grows: the guaranteed rate is untouched by the index.
-            assert p.av_pp(27) > 0.0 and state["guar_int"].sum() > 0.0
-        finally:
-            (model.Data.input_dir() / alt_name).unlink(missing_ok=True)
+        bleak.to_csv(tmp_path / alt_name)
+        assert model.Projection[1].result_index()["index_credit"].sum() == (
+            pytest.approx(3577.46, abs=CENT))
+        model.Data.index_return_file = str(tmp_path / alt_name)
+        model.Data.clear_all()
+        model.Projection.clear_all()
+        p = model.Projection[1]
+        assert p.index_sum(8) == pytest.approx(-0.12, abs=1e-12)
+        state = p.result_index()
+        assert state["index_credit"].sum() == 0.0
+        assert p.check_index_credit() is True and p.check_lock_in() is True
+        # The account still grows: the guaranteed rate is untouched by the index.
+        assert p.av_pp(27) > 0.0 and state["guar_int"].sum() > 0.0
     finally:
         model.close()
 

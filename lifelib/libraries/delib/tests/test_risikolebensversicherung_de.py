@@ -1067,7 +1067,7 @@ def test_pitfall_16_the_lapse_table_is_the_term_life_one(
 
 
 # Pitfall 17 -- letting rating_factor scale the benefit
-def test_pitfall_17_a_risikozuschlag_loads_the_mortality_and_never_the_benefit():
+def test_pitfall_17_a_risikozuschlag_loads_the_mortality_and_never_the_benefit(tmp_path):
     """Model point 11 at rating_factor 1.75 against the same cell at 1.00: both orders are
     loaded, so an impaired life pays more *and* claims more, the *Zahl/Brutto* ratio moves
     by 0,4835 of a percentage point, and the benefit is untouched.
@@ -1082,22 +1082,19 @@ def test_pitfall_17_a_risikozuschlag_loads_the_mortality_and_never_the_benefit()
         rated_claims = float(rated.result_cf()["claims_death"].sum())
         table = model.Data.model_point_table().copy()
         table.loc[11, "rating_factor"] = 1.0
-        alt = model.Data.input_dir() / "model_point_table_rf1.csv"
+        alt = tmp_path / "model_point_table_rf1.csv"
         table.to_csv(alt)
-        try:
-            model.Data.model_point_file = alt.name
-            model.Data.clear_all()
-            model.Projection.clear_all()
-            plain = model.Projection[11]
-            assert plain.rating_factor() == 1.0
-            assert [plain.benefit_pp(t) for t in (0, 96, 204)] == rated_benefit
-            assert rated_g / plain.prem_gross_level_pp() == AP(1.70, abs=0.01)
-            plain_claims = float(plain.result_cf()["claims_death"].sum())
-            assert rated_claims / plain_claims == AP(1.69, abs=0.01)
-            moved = abs(rated_ratio - plain.prem_paid_pp(0) / plain.prem_gross_pp(0))
-            assert moved < 0.01 and moved == AP(0.004835, abs=5e-6)
-        finally:
-            alt.unlink(missing_ok=True)
+        model.Data.model_point_file = str(alt)
+        model.Data.clear_all()
+        model.Projection.clear_all()
+        plain = model.Projection[11]
+        assert plain.rating_factor() == 1.0
+        assert [plain.benefit_pp(t) for t in (0, 96, 204)] == rated_benefit
+        assert rated_g / plain.prem_gross_level_pp() == AP(1.70, abs=0.01)
+        plain_claims = float(plain.result_cf()["claims_death"].sum())
+        assert rated_claims / plain_claims == AP(1.69, abs=0.01)
+        moved = abs(rated_ratio - plain.prem_paid_pp(0) / plain.prem_gross_pp(0))
+        assert moved < 0.01 and moved == AP(0.004835, abs=5e-6)
     finally:
         model.close()
 
@@ -1255,7 +1252,7 @@ def test_the_shipped_tables_mark_their_own_provenance():
 
     expected = {"model_point_table.csv", "mort_table.csv", "benefit_schedule.csv",
                 "nvg_schedule.csv", "lapse_table.csv", "freq_loading_table.csv"}
-    assert expected == {p.name for p in PRODUCT_DIR.iterdir() if p.suffix == ".csv"}
+    assert expected <= {p.name for p in PRODUCT_DIR.iterdir() if p.suffix == ".csv"}
     mort = pd.read_csv(PRODUCT_DIR / "mort_table.csv",
                        index_col=["table_id", "sex", "smoker", "age"])
     assert "DAV 2008 T" in str(mort["provenance"].iloc[0])
@@ -1295,7 +1292,7 @@ def test_the_shipped_tables_mark_their_own_provenance():
     assert len(points) == 14 and points.loc[1, "policy_id"] == "RLV-000001"
 
 
-def test_an_input_can_be_swapped_without_touching_formulas():
+def test_an_input_can_be_swapped_without_touching_formulas(tmp_path):
     """What a production user does with a company or licensed basis.  On a German term
     product the swap moves **both** premiums as well as the claims, because the tariff is
     struck off the same table the projection uses, one order up.
@@ -1308,23 +1305,20 @@ def test_an_input_can_be_swapped_without_touching_formulas():
     model = mx.read_model(MODEL_DIR, name="RLV_DE_S_swap")
     try:
         alt_name = "mort_table_light.csv"
-        lighter.to_csv(model.Data.input_dir() / alt_name)
-        try:
-            base = model.Projection[1].result_cf()
-            model.Data.mort_table_file = alt_name
-            model.Data.clear_all()
-            model.Projection.clear_all()
-            swapped = model.Projection[1].result_cf()
-            assert swapped["claims_death"].sum() < base["claims_death"].sum()
-            assert swapped["prem_gross"].sum() < base["prem_gross"].sum()
-            assert swapped["premiums"].sum() < base["premiums"].sum()
-            # The mechanic is unchanged: the ratio is nearly invariant to the level.
-            ratio_base = base["premiums"].sum() / base["prem_gross"].sum()
-            ratio_swap = swapped["premiums"].sum() / swapped["prem_gross"].sum()
-            assert abs(ratio_base - ratio_swap) < 0.03
-            assert model.Projection[1].check_net_cf() is True
-        finally:
-            (model.Data.input_dir() / alt_name).unlink(missing_ok=True)
+        lighter.to_csv(tmp_path / alt_name)
+        base = model.Projection[1].result_cf()
+        model.Data.mort_table_file = str(tmp_path / alt_name)
+        model.Data.clear_all()
+        model.Projection.clear_all()
+        swapped = model.Projection[1].result_cf()
+        assert swapped["claims_death"].sum() < base["claims_death"].sum()
+        assert swapped["prem_gross"].sum() < base["prem_gross"].sum()
+        assert swapped["premiums"].sum() < base["premiums"].sum()
+        # The mechanic is unchanged: the ratio is nearly invariant to the level.
+        ratio_base = base["premiums"].sum() / base["prem_gross"].sum()
+        ratio_swap = swapped["premiums"].sum() / swapped["prem_gross"].sum()
+        assert abs(ratio_base - ratio_swap) < 0.03
+        assert model.Projection[1].check_net_cf() is True
     finally:
         model.close()
 

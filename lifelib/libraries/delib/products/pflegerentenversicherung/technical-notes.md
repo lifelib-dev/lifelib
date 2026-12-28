@@ -590,7 +590,7 @@ relative to the market-standard form — is stated rather than hidden, and pitfa
 
     expense_infl_factor(t) = (1 + f) ** (t / 12)
     acq_expense_pp()       = α * beitragssumme()
-    expenses(t)            = acq_expense_pp() * 1{t = 0}
+    expenses(t)            = acq_expense_pp() * pols_if_init() * 1{t = 0}
                            + γ * expense_infl_factor(t) * pols_if(t)
                            + β * premiums(t)
     claim_expenses(t)      = c * expense_infl_factor(t) * Σ_{g : π_g > 0} ℓ_g(t)
