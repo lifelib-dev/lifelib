@@ -136,18 +136,21 @@ The project uses GitHub Actions for CI/CD:
 
 - **Tests**: Run on every push and pull request
 - **Python versions**: 3.10, 3.11, 3.12, 3.13, 3.14
-- **uslib `_US_SEC`, uklib `_UK_SEC`, jplib `_JP_SEC` and krlib `_KR_SEC` test modules**: run
-  in their own `sec` job on Python 3.13 only, one library to a leg, as in lifelib-products,
-  and skipped by the main matrix (`--ignore-glob='*test_*_us_sec.py'
+- **uslib `_US_SEC`, uklib `_UK_SEC`, jplib `_JP_SEC`, krlib `_KR_SEC` and delib `_DE_SEC`
+  test modules**: run in their own `sec` job on Python 3.13 only, one library to a leg, as
+  in lifelib-products, and skipped by the main matrix (`--ignore-glob='*test_*_us_sec.py'
   --ignore-glob='*test_*_uk_sec.py' --ignore-glob='*test_*_jp_sec.py'
-  --ignore-glob='*test_*_kr_sec.py'`). Their bit-for-bit checks against the S models hold
-  only on that interpreter, so run them locally under 3.13 too.
+  --ignore-glob='*test_*_kr_sec.py' --ignore-glob='*test_*_de_sec.py'`). Their bit-for-bit
+  checks against the S models hold only on that interpreter, so run them locally under 3.13
+  too.
 - **uklib's, jplib's and krlib's tests of a sum's bits**: the main matrix's Python 3.11 leg
   on Ubuntu also runs, by node id, the uklib, jplib and krlib SEC tests that skip their
   last-bit checks where `sum()` adds floats left to right, so that the skip is exercised
   somewhere. uklib's `test_compiled_conventions_uk.py`, jplib's
   `test_compiled_conventions_jp.py` and krlib's `test_compiled_conventions_kr.py` read the
   workflow and each fails until that step lists exactly its own library's such tests.
+  delib has no such test, and its `test_compiled_conventions_de.py` holds the step to none
+  of delib's.
 - **Operating systems**: Ubuntu, Windows, macOS
 - **Coverage**: Uploaded to Codecov for Python 3.11 on Ubuntu
 

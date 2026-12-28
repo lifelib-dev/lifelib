@@ -48,14 +48,14 @@ jobs:
         pip install --force-reinstall --no-deps "modelx @ git+https://github.com/fumitoh/modelx.git@main"
 
     - name: Run tests with pytest
-      # uslib's _US_SEC, uklib's _UK_SEC, jplib's _JP_SEC and krlib's _KR_SEC test modules
-      # are left to the `sec` job below, as in lifelib-products' CI: they hold each SEC
-      # model to its S twin bit for bit, and parts of that hold only on the interpreter
-      # upstream verifies them on (S's sum() of floats is compensated from Python 3.12, and
-      # 3.14 rewords ZeroDivisionError). The SEC models themselves, their conventions and
-      # the four libraries' SEC support modules still run here.
+      # uslib's _US_SEC, uklib's _UK_SEC, jplib's _JP_SEC, krlib's _KR_SEC and delib's
+      # _DE_SEC test modules are left to the `sec` job below, as in lifelib-products' CI:
+      # they hold each SEC model to its S twin bit for bit, and parts of that hold only on
+      # the interpreter upstream verifies them on (S's sum() of floats is compensated from
+      # Python 3.12, and 3.14 rewords ZeroDivisionError). The SEC models themselves, their
+      # conventions and the five libraries' SEC support modules still run here.
       run: |
-        pytest -v --ignore-glob='*test_*_us_sec.py' --ignore-glob='*test_*_uk_sec.py' --ignore-glob='*test_*_jp_sec.py' --ignore-glob='*test_*_kr_sec.py'
+        pytest -v --ignore-glob='*test_*_us_sec.py' --ignore-glob='*test_*_uk_sec.py' --ignore-glob='*test_*_jp_sec.py' --ignore-glob='*test_*_kr_sec.py' --ignore-glob='*test_*_de_sec.py'
 
     - name: Run uklib's, jplib's and krlib's tests of a sum's bits where sum() adds left to right
       # Python 3.11's sum() adds floats left to right, where from 3.12 it compensates, so
@@ -68,7 +68,8 @@ jobs:
       # this workflow and hold the step to that condition, to -q and -rs, and each to
       # exactly its own library's tests that reach a guard, krlib's holding every node id to
       # one of the three libraries' tests, so a guarded test added upstream fails there
-      # until it is listed here.
+      # until it is listed here. The step runs none of delib's: no delib test holds a total
+      # to sum()'s last bit, and delib's test_compiled_conventions_de.py holds that.
       if: matrix.python-version == '3.11' && matrix.os == 'ubuntu-latest'
       run: >-
         pytest -q -rs
@@ -129,16 +130,16 @@ jobs:
 
   sec:
     # The SEC test modules the `test` job leaves out, on Python 3.13 alone: uslib's
-    # test_*_us_sec.py, uklib's test_*_uk_sec.py, jplib's test_*_jp_sec.py and krlib's
-    # test_*_kr_sec.py, one library to a leg, so that no library's modules lengthen
-    # another's legs.
+    # test_*_us_sec.py, uklib's test_*_uk_sec.py, jplib's test_*_jp_sec.py, krlib's
+    # test_*_kr_sec.py and delib's test_*_de_sec.py, one library to a leg, so that no
+    # library's modules lengthen another's legs.
     name: ${{ matrix.library }} SEC suites on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        library: [uslib, uklib, jplib, krlib]
+        library: [uslib, uklib, jplib, krlib, delib]
         include:
           - library: uslib
             suffix: us
@@ -148,6 +149,8 @@ jobs:
             suffix: jp
           - library: krlib
             suffix: kr
+          - library: delib
+            suffix: de
 
     steps:
     - name: Checkout code
