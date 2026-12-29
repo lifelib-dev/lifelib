@@ -577,13 +577,13 @@ def claim_duration_init():
 
 
 def pols_if_init():
-    """The policy count at ``t = 0``: **1.0 for every model point**.
+    """The policy count at ``t = 0``, the model point's own column: **1.0 on every point**.
 
     This is a per-policy probability projection, one model point at a time, so every
     ledger is a probability and every cash flow an expected amount per policy in force at
     the valuation date.  ``result_cf()``'s first ``pols_if`` value is this number exactly.
     """
-    return 1.0
+    return float(model_point()["pols_if_init"])
 
 
 # --- the time frame ---
@@ -1802,11 +1802,12 @@ def expenses(t):
     a BU charge structure and a pure risk contract carries no *Effektivkosten*
     disclosure:
 
-    * **acquisition**, ``acq_rate x prem_gross_level_pp() x beitragssumme_unit()``,
-      levied **once, at t = 0, and only on a new-business point** — an in-force point has
-      already incurred it, and charging it again at the valuation date is a numbered
-      pitfall.  At 2.5 % of a 37-year *Beitragssumme* it is the largest single expense
-      item in the model and it dominates the first month's :func:`net_cf`;
+    * **acquisition**, ``acq_rate x prem_gross_level_pp() x beitragssumme_unit()`` on the
+      policies issued, ``pols_if_init()``, levied **once, at t = 0, and only on a
+      new-business point** — an in-force point has already incurred it, and charging it
+      again at the valuation date is a numbered pitfall.  At 2.5 % of a 37-year
+      *Beitragssumme* it is the largest single expense item in the model and it dominates
+      the first month's :func:`net_cf`;
     * **proportional administration**, ``admin_prem_rate x premiums(t)``, in every month a
       premium is due;
     * **flat administration**, ``admin_flat_ann / 12`` per in-force policy per month,
@@ -1819,7 +1820,8 @@ def expenses(t):
     """
     acq = 0.0
     if t == 0 and duration_init_months() == 0:
-        acq = acq_rate * prem_gross_level_pp() * beitragssumme_unit()  # noqa: F821
+        acq = (acq_rate * prem_gross_level_pp()                      # noqa: F821
+               * beitragssumme_unit() * pols_if_init())
     admin_prop = admin_prem_rate * prem_gross_pp(t) * pols_prem(t)   # noqa: F821
     admin_flat = admin_flat_ann / 12.0 * pols_if(t)                  # noqa: F821
     return acq + admin_prop + admin_flat

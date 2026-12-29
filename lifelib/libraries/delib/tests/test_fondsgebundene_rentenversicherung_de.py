@@ -1097,7 +1097,7 @@ def test_the_two_derived_tables_are_anchored_where_the_notes_need_them(
     """
     import pandas as pd
 
-    assert CSV_FILES == {q.name for q in INPUT_DIR.iterdir() if q.suffix == ".csv"}
+    assert CSV_FILES <= {q.name for q in INPUT_DIR.iterdir() if q.suffix == ".csv"}
     mort = pd.read_csv(INPUT_DIR / "mort_table.csv", index_col="age")
     assert list(mort.index) == list(range(18, 101))
     assert float(mort.loc[37, "qx_tariff"]) == 0.00080

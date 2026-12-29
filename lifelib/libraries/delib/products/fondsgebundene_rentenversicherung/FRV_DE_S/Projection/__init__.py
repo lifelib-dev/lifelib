@@ -1381,8 +1381,8 @@ def lapse_rate(t):
     **[std]** cap of 40 %.  Annual by the library's convention; the monthly rate the
     projection actually uses is :func:`lapse_rate_mth`.
     """
-    return min(lapse_cap,                                            # noqa: F821
-               lapse_rate_base(t) * lapse_tax_step(t) + lapse_dyn_add(t))
+    return min(lapse_rate_base(t) * lapse_tax_step(t) + lapse_dyn_add(t),
+               lapse_cap)                                            # noqa: F821
 
 
 def lapse_rate_mth(t):

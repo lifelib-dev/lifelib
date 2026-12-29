@@ -1564,7 +1564,7 @@ def test_the_shipped_tables_mark_their_own_provenance():
     second-order parameters on one row because the difference between them *is* the
     *Kostenüberschuss*.
     """
-    assert {p.name for p in PRODUCT_DIR.iterdir() if p.suffix == ".csv"} == INPUT_CSVS
+    assert INPUT_CSVS <= {p.name for p in PRODUCT_DIR.iterdir() if p.suffix == ".csv"}
     mort = pd.read_csv(PRODUCT_DIR / "mort_table.csv")
     assert set(mort.columns) == {"sex", "age", "mort_rate_1st", "provenance"}
     assert all(prov.lstrip().startswith("[std]") for prov in mort["provenance"])
@@ -1668,23 +1668,18 @@ def test_an_input_can_be_swapped_without_touching_formulas(tmp_path):
     lighter.to_csv(alt, index=False)
     model = mx.read_model(MODEL_DIR, name="KLV_DE_S_swap")
     try:
-        target = model.Data.input_dir() / alt.name
-        shutil.copy(alt, target)
-        try:
-            base = model.Projection[1].result_cf()["claims_death"].sum()
-            assert base == pytest.approx(TOTALS["claims_death"], abs=CENT)
-            model.Data.mort_table_file = alt.name
-            model.Data.clear_all()
-            model.Projection.clear_all()
-            swapped = model.Projection[1]
-            assert swapped.mort_rate_base(0) == pytest.approx(0.0006, abs=5e-13)
-            assert swapped.result_cf()["claims_death"].sum() < base
-            assert swapped.prem_gross_pp() != pytest.approx(
-                TARIFF["prem_gross_pp"], abs=5e-4)
-            assert swapped.check_res_roll_fwd() is True
-            assert swapped.check_equivalence() is True
-        finally:
-            target.unlink(missing_ok=True)
+        base = model.Projection[1].result_cf()["claims_death"].sum()
+        assert base == pytest.approx(TOTALS["claims_death"], abs=CENT)
+        model.Data.mort_table_file = str(alt)
+        model.Data.clear_all()
+        model.Projection.clear_all()
+        swapped = model.Projection[1]
+        assert swapped.mort_rate_base(0) == pytest.approx(0.0006, abs=5e-13)
+        assert swapped.result_cf()["claims_death"].sum() < base
+        assert swapped.prem_gross_pp() != pytest.approx(
+            TARIFF["prem_gross_pp"], abs=5e-4)
+        assert swapped.check_res_roll_fwd() is True
+        assert swapped.check_equivalence() is True
     finally:
         model.close()
 

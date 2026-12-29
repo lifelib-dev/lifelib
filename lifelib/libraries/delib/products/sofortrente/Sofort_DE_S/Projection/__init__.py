@@ -620,10 +620,10 @@ def mort_rate_gen(x, table_sex, cohort, basis):
     what keeps ``q`` a probability; it binds only in the last two or three years of the
     table, where survival is zero to eleven decimal places and no cash flow depends on it.
     """
-    return min(1.0,
-               mort_rate_at_age(x, table_sex, basis)
+    return min(mort_rate_at_age(x, table_sex, basis)
                * (1.0 - improve_rate_at_age(x, basis))
-               ** (cohort + x - mort_base_year))                     # noqa: F821
+               ** (cohort + x - mort_base_year),                     # noqa: F821
+               1.0)
 
 
 def mort_rate(t, life=1):
@@ -1060,7 +1060,7 @@ def pols_if(t):
     x = max(g, la)
     if surv_pct() > 0.0:
         x = x + (1.0 - la) * lives_if(t, 2)
-    return pols_if_init() * min(1.0, x)
+    return pols_if_init() * min(x, 1.0)
 
 
 def premiums(t):

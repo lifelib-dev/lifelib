@@ -1392,8 +1392,8 @@ def _marks(test):
 
 def test_the_test_job_runs_the_sums_bits_where_sum_adds_left_to_right():
     """CI's ``test`` job has a step that runs, on Python 3.11 on Linux, exactly the jplib
-    tests that reach the guard of the sums' bits, by node id, beside uklib's
-    (UKLIB-SEC-PLAN.md, M15; JPLIB-SEC-PLAN.md J7).
+    tests that reach the guard of the sums' bits, by node id, beside uklib's and delib's
+    (UKLIB-SEC-PLAN.md, M15; JPLIB-SEC-PLAN.md J7; DELIB-SEC-PLAN.md G7).
 
     A test that holds a total to ``sum``'s last bit reaches :data:`SUMS_GUARD`, directly
     or through a function of its module, and the guard skips the rest of it where ``sum()``

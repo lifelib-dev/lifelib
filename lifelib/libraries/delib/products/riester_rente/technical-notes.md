@@ -119,7 +119,7 @@ reaches it through a `data` Reference and holds no `*_file` Reference and no `in
 
 | File | Index columns | Value columns |
 |---|---|---|
-| `model_point_table.csv` | `point_id` | the twenty-six attributes tabulated below |
+| `model_point_table.csv` | `point_id` | the twenty-seven attributes tabulated below |
 | `mort_table_accum.csv` | `age` (16–110) | `qx`, `provenance` |
 | `annuity_mort_table.csv` | `age` (55–110) | `qx_base`, `improvement`, `provenance` |
 | `lapse_table.csv` | `duration` (1–60) | `lapse_rate`, `transfer_rate`, `provenance` |
@@ -174,6 +174,7 @@ value; the thirteen points are described under *Worked example*.
 | Attribute | Type | Meaning | Exercised by |
 |---|---|---|---|
 | `point_id` | int | Row key; `Projection` is parameterized by it | all |
+| `policy_id` | str | Human-readable policy reference; no formula reads it | all |
 | `sex` | enum {M, F} | Reporting only. Pricing, the conversion and every rate are **unisex** [R23] | all |
 | `issue_age` | int | Attained age at conclusion of the contract | all |
 | `duration_init` | int | Completed contract years at the valuation date; 0 for a point projected from issue | 2, 6, 13 at 0 or 1 |

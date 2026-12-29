@@ -136,7 +136,7 @@ carries a per-row `provenance` column**, which is delib's second ruling and is m
 
 | File | Index columns | Value columns | Provenance |
 |---|---|---|---|
-| `model_point_table.csv` | `point_id` | the 18 model-point attributes below | **exempt** — a model point is a configuration, not an assumption |
+| `model_point_table.csv` | `point_id` | the 20 model-point attributes below | **exempt** — a model point is a configuration, not an assumption |
 | `mort_table.csv` | `table_id`, `sex`, `smoker`, `age` | `mort_rate` (second-order annual death rate) | per row |
 | `benefit_schedule.csv` | `schedule_id`, `policy_year` | `benefit_factor` | per row |
 | `nvg_schedule.csv` | `nvg_id`, `policy_year` | `sum_uplift` (cumulative multiplier on the sum insured) | per row |
@@ -174,6 +174,7 @@ following `TradLife_A`; their values and tags are the assumption tables below.
 | `mort_table_id` | str | Key into `mort_table.csv`; one table shipped, `dav2008t_proxy` | all |
 | `duration_y` | int | Completed policy years at the valuation date; `0` for new business | 8 |
 | `issue_date` | date | Reporting only; the model runs on integer durations | none |
+| `pols_if_init` | float | Policies represented, **1.0 on every shipped point**; `result_cf()`'s first `pols_if` equals it exactly | all, at 1.0 |
 
 Three of these are worth a sentence each. **`sex` is carried and must not be priced on**: art. 5(2)
 of the Gender Directive was struck down with effect from 21 December 2012 [R13] [REG-R34], while the
@@ -600,9 +601,9 @@ its total does not.
     comm_pp  = c₀·k·G                                                 of which commission
     maint(t) = γ · B(t) · (1 + π)^duration(t) / 12  +  a · P_inst(t)
 
-    expenses(t)    = (acq_pp − comm_pp)·1{t = 0 and duration_y = 0}
+    expenses(t)    = (acq_pp − comm_pp)·l(t0)·1{t = 0 and duration_y = 0}
                      + maint(t)·l(t) + ec·pols_death(t)
-    commissions(t) = comm_pp·1{t = 0 and duration_y = 0}
+    commissions(t) = comm_pp·l(t0)·1{t = 0 and duration_y = 0}
                      + c_r·P_inst(t)·l(t)·1{duration(t) ≥ 1}
 
     prem_due(t)            = 1{ duration_mth(t) mod (12/r) = 0 }

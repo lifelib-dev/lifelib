@@ -98,6 +98,7 @@ German ones, and each now carries a document that was read.
 | Attribute | Type | Meaning | Exercised by |
 |---|---|---|---|
 | `point_id` | int | Index of `model_point_table.csv`; `Projection.parameters == ("point_id",)` | all |
+| `policy_id` | str | Human-readable policy reference; no formula reads it | all |
 | `status` | enum {`aktiv`, `leistung`} | State at `t = 0` | 7 (`leistung`) |
 | `entry_age` | int | *Eintrittsalter*, age last birthday at inception | all; 25 – 50 across the table |
 | `sex` | enum {M, F} | Decrement and reporting only — **never prices** [REG-R34] | 1 / 2 (the unisex twin) |
@@ -118,10 +119,11 @@ German ones, and each now carries a document that was read.
 | `wiedereingliederung_months` | int | *Wiedereingliederungshilfe*, in monthly *Renten*; 0 = off | all at 6; 12 at 0 |
 | `duration_init_months` | int | Elapsed policy months at `t = 0`; 0 for new business | 6 (180), 7 (200) |
 | `claim_duration_init` | int | Months since onset at `t = 0`, for a `leistung` point | 7 (8) |
+| `pols_if_init` | float | Policies represented; `result_cf()`'s first `pols_if` equals it exactly | all, at 1,0 |
 
-`pols_if_init()` is **1.0 for every model point**: the model is a per-policy probability projection,
-one model point at a time, so `pols_if(0) == 1.0` exactly and `result_cf()`'s first `pols_if` value
-is that. There is no `policy_count` column.
+`pols_if_init()` reads the column of that name, **1.0 for every shipped model point**: the model is
+a per-policy probability projection, one model point at a time, so `pols_if(0) == 1.0` exactly and
+`result_cf()`'s first `pols_if` value is that. There is no `policy_count` column.
 
 **The shipped model point table.** Thirteen points, `bu_rente_mth` in EUR per month, `LD` the
 *Leistungsdynamik* and `WE` the *Wiedereingliederungshilfe* in monthly *Renten*. Every column not
@@ -345,7 +347,7 @@ Space (the `annuallife/TradLife_A` layout). Every one but `model_point_table.csv
 
 | File | Index | Value columns |
 |---|---|---|
-| `model_point_table.csv` | `point_id` | the 20 model-point attributes above (no `provenance` — a model point is a configuration, not an assumption) |
+| `model_point_table.csv` | `point_id` | the 22 model-point attributes above (no `provenance` — a model point is a configuration, not an assumption) |
 | `inception_table.csv` | `age` (18 – 66) | `inc_rate`, `provenance` |
 | `claim_duration_table.csv` | `dur_year` (1 – 11, the last being ultimate) | `recov_rate`, `mort_dis_sel_factor`, `provenance` |
 | `mortality_table.csv` | `age` (18 – 70) | `mort_rate_actv`, `mort_rate_dis`, `provenance` |
@@ -519,7 +521,8 @@ it is named so that a user who takes it knows what to change. On eleven of the t
     claims(t,"BU_RENTE")      = [ Σ_{z>K} R_p(t,z) l_d(t,z) + Σ_k V_r(t,k) ]  x 1{x(t) < benefit_end_age}
     claims(t,"REINTEGRATION") = wiedereingliederung_months x V_r(t,3) x (1 - q^a_m(t))
     claims(t,"LAPSE")         = 0                                              [R9] [R5]
-    expenses(t)         = A x prem_gross_level_pp() x BS_unit x 1{t = 0 and duration_init_months = 0}
+    expenses(t)         = A x prem_gross_level_pp() x BS_unit x pols_if_init()
+                              x 1{t = 0 and duration_init_months = 0}
                         + β x P_b(t) x L_p(t)
                         + γ / 12 x L(t)
     claim_expenses(t)   = c_a x pols_inception(t)
@@ -573,7 +576,7 @@ For `t = 0, 1, …, proj_len() − 1`, in this order:
    cohorts `z ≤ K` — a life inside the *Karenzzeit* is *berufsunfähig* but is not yet being paid, so
    the *Beitragsbefreiung* has not started **[std]**.
 3. **Administration expense (start of month).** `β × P_b(t) × L_p(t) + γ/12 × L(t)`, plus, at
-   `t = 0` on a new-business point only, `A × prem_gross_level_pp() × BS_unit`.
+   `t = 0` on a new-business point only, `A × prem_gross_level_pp() × BS_unit × pols_if_init()`.
 4. **Benefit (start of month).** `claims(t, "BU_RENTE")` on disabled cohorts past the *Karenzzeit*
    and on all three run-off slots — zero once `x(t) ≥ benefit_end_age`.
 5. **Claim-maintenance cost (start of month)** on the same paying population.
