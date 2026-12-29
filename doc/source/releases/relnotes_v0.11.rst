@@ -15,7 +15,7 @@ If you're using Anaconda, use the ``conda`` command instead::
 
 .. _relnotes_v0.11.0:
 
-lifelib v0.11.0 (1 Feb 2024)
+lifelib v0.11.0 (1 Feb 2025)
 ==================================
 
 New Model
